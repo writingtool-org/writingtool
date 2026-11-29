@@ -2827,7 +2827,11 @@ public class WtConfigurationDialog implements ActionListener {
     autoCorrectBox.setSelected(config.aiAutoCorrect());
     autoCorrectBox.addItemListener(e -> {
       config.setAiAutoCorrect(autoCorrectBox.isSelected());
-      changedOptions.aiSettingsChanged = true;
+      if (autoCorrectBox.isSelected()) {
+        changedOptions.aiCheckChanged = true;
+      } else {
+        changedOptions.aiSettingsChanged = true;
+      }
       for (JRadioButton rButton : radioButtons) {
         rButton.setEnabled(autoCorrectBox.isSelected());
       }
@@ -2838,7 +2842,11 @@ public class WtConfigurationDialog implements ActionListener {
     useAiSupportBox.setSelected(config.useAiSupport());
     useAiSupportBox.addItemListener(e -> {
       config.setUseAiSupport(useAiSupportBox.isSelected());
-      changedOptions.aiSettingsChanged = true;
+      if (useAiSupportBox.isSelected()) {
+        changedOptions.aiCheckChanged = true;
+      } else {
+        changedOptions.aiSettingsChanged = true;
+      }
       aiUrlField.setEnabled(useAiSupportBox.isSelected());
       modelField.setEnabled(useAiSupportBox.isSelected());
       apiKeyField.setEnabled(useAiSupportBox.isSelected());
@@ -3328,6 +3336,7 @@ public class WtConfigurationDialog implements ActionListener {
     public boolean ltRulesChanged = false;
     public boolean spellCheckChanged = false;
     public boolean colorsChanged = false;
+    public boolean aiCheckChanged = false;
     public boolean aiSettingsChanged = false;
     public boolean doChange = false;
   }

@@ -104,8 +104,8 @@ public class WtConfigThread extends Thread {
         if (changedOptions.ltRulesChanged) {
           documents.resetGrammarCheckConfiguration();
         }
-        if (changedOptions.aiSettingsChanged) {
-          documents.resetAiCheckConfiguration();
+        if (changedOptions.aiSettingsChanged || changedOptions.aiCheckChanged) {
+          documents.resetAiCheckConfiguration(changedOptions.aiSettingsChanged);
         }
         documents.setConfigValues(config);
       } else {

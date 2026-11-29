@@ -2288,7 +2288,7 @@ public class WtDocumentsHandler {
   /**
    * AI check configuration has be changed
    */
-  public void resetAiCheckConfiguration() {
+  public void resetAiCheckConfiguration(boolean rmResultCache) {
     try {
       boolean useAiQueue = false;
       if (config != null) {
@@ -2297,7 +2297,9 @@ public class WtDocumentsHandler {
         updateSidebar();
         updateButtons();
       }
-      resetAiResultCaches();
+      if (rmResultCache) {
+        resetAiResultCaches();
+      }
       remarkAllParagraphs();
       if (useAiQueue) {
         if (aiQueue == null) {
