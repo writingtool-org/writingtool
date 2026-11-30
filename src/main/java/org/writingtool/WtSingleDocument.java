@@ -388,12 +388,12 @@ public class WtSingleDocument {
           paraNum = nPara;
         } else {
           requestAnalysis = new WtCheckRequestAnalysis(numLastVCPara, numLastFlPara,
-            proofInfo, numParasToCheck, fixedLanguage, docLanguage, this, paragraphsCache, changedParas, runningParas);
+            proofInfo, numParasToCheck, fixedLanguage, docLanguage, this, paragraphsCache, changedParas, runningParas, lt);
           paraNum = requestAnalysis.getNumberOfParagraphFromSortedTextId(sortedTextId, documentElementsCount, paraText, locale, footnotePositions);
         }
       } else {
         requestAnalysis = new WtCheckRequestAnalysis(numLastVCPara, numLastFlPara,
-            proofInfo, numParasToCheck, fixedLanguage, docLanguage, this, paragraphsCache, changedParas, runningParas);
+            proofInfo, numParasToCheck, fixedLanguage, docLanguage, this, paragraphsCache, changedParas, runningParas, lt);
         paraNum = requestAnalysis.getNumberOfParagraph(nPara, paraText, locale, paRes.nStartOfSentencePosition, footnotePositions);
       }
       if (debugModeTm) {

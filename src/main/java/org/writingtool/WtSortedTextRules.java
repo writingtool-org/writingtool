@@ -137,5 +137,12 @@ public class WtSortedTextRules {
     }
   }
 
+  /**
+   * Is Activate text level rule for a specified cache 
+   */
+  public boolean isActivateTextRules(int cache, String ruleId) throws Throwable {
+    return textLevelRules.get(cache).contains(ruleId);
+  }
+
 }
 

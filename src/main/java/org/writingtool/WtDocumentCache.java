@@ -2431,6 +2431,7 @@ public class WtDocumentCache implements Serializable {
     rwLock.writeLock().lock();
     try {
       analyzedParagraphs.clear();
+//      WtMessageHandler.printToLogFile("WtDocumentsHandler: clearAnalyzedParagraphs: clear!");
     } finally {
       rwLock.writeLock().unlock();
     }
@@ -2480,6 +2481,7 @@ public class WtDocumentCache implements Serializable {
    */
   private void removeAnalyzedParagraph(int nFPara) throws Throwable {
     analyzedParagraphs.remove(nFPara);
+//    WtMessageHandler.printToLogFile("WtDocumentsHandler: removeAnalyzedParagraph: remove: " + nFPara);
   }
   
   /**
@@ -2489,6 +2491,7 @@ public class WtDocumentCache implements Serializable {
     int nFPara = getFlatParagraphNumberIntern(textParagraph);
     if (nFPara >= 0) {
       analyzedParagraphs.remove(nFPara);
+//      WtMessageHandler.printToLogFile("WtDocumentsHandler: removeAnalyzedTextParagraph: remove: " + nFPara);
     }
   }
   
@@ -2518,6 +2521,7 @@ public class WtDocumentCache implements Serializable {
     }
     Map<Integer, List<AnalyzedSentence>> tmpParagraphs = new HashMap<>(analyzedParagraphs);
     analyzedParagraphs.clear();
+//    WtMessageHandler.printToLogFile("WtDocumentsHandler: removeAndShiftAnalyzedParagraph: clear!");
     if (shift < 0) {   // new size < old size
       for (int i : tmpParagraphs.keySet()) {
         if (i < fromParagraph) {
@@ -2579,12 +2583,14 @@ public class WtDocumentCache implements Serializable {
           getFlatParagraphFootnotes(nFPara), getFlatParagraphDeletedCharacters(nFPara),
           nFPara, hiddenCharacters));
       List<AnalyzedSentence> analyzedSentences = getAnalyzedParagraph(nFPara);
+//      WtMessageHandler.printToLogFile("WtDocumentsHandler: getOrCreateAnalyzedParagraph: getAnalyzedParagraph: " + (analyzedSentences == null ? " == " : " != ") + "null");
       List<String> sentences = new ArrayList<>();
       if (analyzedSentences == null) {
         if (lt == null) {
           return null;
         }
         analyzedSentences = createAnalyzedParagraph(nFPara, paraText, lt);
+//        WtMessageHandler.printToLogFile("WtDocumentsHandler: getOrCreateAnalyzedParagraph: createAnalyzedParagraph(1): " + (analyzedSentences == null ? " == " : " != ") + "null");
       }
       int len = 0;
       for (AnalyzedSentence analyzedSentence : analyzedSentences) {
@@ -2597,6 +2603,7 @@ public class WtDocumentCache implements Serializable {
           return null;
         }
         analyzedSentences = createAnalyzedParagraph(nFPara, paraText, lt);
+//        WtMessageHandler.printToLogFile("WtDocumentsHandler: getOrCreateAnalyzedParagraph: createAnalyzedParagraph(2): " + (analyzedSentences == null ? " == " : " != ") + "null");
         sentences.clear();
         for (AnalyzedSentence analyzedSentence : analyzedSentences) {
           sentences.add(analyzedSentence.getText());

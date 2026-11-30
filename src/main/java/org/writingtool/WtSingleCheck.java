@@ -727,6 +727,7 @@ public class WtSingleCheck {
             paragraphsCache.get(cacheNum).put(nFPara, nextSentencePositions, new WtProofreadingError[0]);
           }
         }
+        mLt.mergeSentenceErrors(paragraphsCache.get(cacheNum), nFPara);
         startSentencePos = paragraphsCache.get(cacheNum).getStartSentencePosition(nFPara, sentencePos);
         endSentencePos = paragraphsCache.get(cacheNum).getNextSentencePosition(nFPara, sentencePos);
         return paragraphsCache.get(cacheNum).getFromPara(nFPara, startSentencePos, endSentencePos, errType);
@@ -1292,6 +1293,39 @@ public class WtSingleCheck {
           sentenceErrors.add(new SentenceErrors(startPosition, nextPosition, singleDocument.mergeErrors(errorList, numberOfParagraph, false)));
           startPosition = nextPosition;
         }
+      }
+    }
+    return sentenceErrors;
+  }
+
+  /**
+   * get all errors of a Paragraph as list
+   * @throws Throwable 
+   */
+  public static List<SentenceErrors> getSentencesErrosFromOneCache(int numberOfParagraph, WtResultCache cache, WtLanguageTool lt, 
+            WtDocumentCache docCache, LoErrorType errType) throws Throwable {
+    List<SentenceErrors> sentenceErrors = new ArrayList<SentenceErrors>();
+    CacheEntry entry = cache.getCacheEntry(numberOfParagraph);
+    List<Integer> nextSentencePositions = null;
+    if (entry != null) {
+      nextSentencePositions = entry.nextSentencePositions;
+    }
+    if (nextSentencePositions == null) {
+      nextSentencePositions = new ArrayList<Integer>();
+    }
+    if (nextSentencePositions.size() == 0 && docCache != null 
+        && numberOfParagraph >= 0 && numberOfParagraph < docCache.size()) {
+      nextSentencePositions = getNextSentencePositions(docCache.getFlatParagraph(numberOfParagraph), 
+          docCache.getFlatParagraphFootnotes(numberOfParagraph), docCache.getFlatParagraphDeletedCharacters(numberOfParagraph),
+          numberOfParagraph, docCache.getHiddenCharactersMap(), lt);
+    }
+    int startPosition = 0;
+    if (nextSentencePositions.size() == 1) {
+      sentenceErrors.add(new SentenceErrors(startPosition, nextSentencePositions.get(0), cache.getMatches(numberOfParagraph, errType)));
+    } else {
+      for (int nextPosition : nextSentencePositions) {
+        sentenceErrors.add(new SentenceErrors(startPosition, nextPosition, cache.getFromPara(numberOfParagraph, startPosition, nextPosition, errType)));
+        startPosition = nextPosition;
       }
     }
     return sentenceErrors;

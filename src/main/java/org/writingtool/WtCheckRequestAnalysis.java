@@ -25,6 +25,7 @@ import java.util.Set;
 import org.languagetool.Language;
 import org.writingtool.WtDocumentCache.ChangedRange;
 import org.writingtool.WtDocumentCache.TextParagraph;
+import org.writingtool.WtSingleCheck.SentenceErrors;
 import org.writingtool.config.WtConfiguration;
 import org.writingtool.tools.WtDocumentCursorTools;
 import org.writingtool.tools.WtFlatParagraphTools;
@@ -32,6 +33,7 @@ import org.writingtool.tools.WtMessageHandler;
 import org.writingtool.tools.WtOfficeTools;
 import org.writingtool.tools.WtViewCursorTools;
 import org.writingtool.tools.WtOfficeTools.DocumentType;
+import org.writingtool.tools.WtOfficeTools.LoErrorType;
 
 import com.sun.star.lang.Locale;
 import com.sun.star.lang.XComponent;
@@ -56,25 +58,26 @@ class WtCheckRequestAnalysis {
 
   private final XComponent xComponent;              //  XComponent of the open document
   private final String docID;                       //  docID of the document
-  private final WtDocumentsHandler mDocHandler;  //  handles the different documents loaded in LO/OO
-  private final WtSingleDocument singleDocument;      //  handles one document
-  private final WtConfiguration config;               //  Configuration
+  private final WtDocumentsHandler mDocHandler;     //  handles the different documents loaded in LO/OO
+  private final WtSingleDocument singleDocument;    //  handles one document
+  private final WtConfiguration config;             //  Configuration
   private final List<Integer> minToCheckPara;       //  List of minimal to check paragraphs for different classes of text level rules
   private final Language docLanguage;               //  docLanguage (usually the Language of the first paragraph)
   private final Language fixedLanguage;             //  fixed language (by configuration); if null: use language of document (given by LO/OO)
   private final boolean useQueue;                   //  true: use queue to check text level rules (given by configuration)
   private final DocumentType docType;               //  save the type of document
   private final int proofInfo;                      //  Information about proof request (supported by LO > 6.4 otherwise: 0 == UNKNOWN)
-  private final WtDocumentCache docCache;             //  cache of paragraphs (only readable by parallel thread)
+  private final WtDocumentCache docCache;           //  cache of paragraphs (only readable by parallel thread)
   private final Map<Integer, String> changedParas;  //  Map of last changed paragraphs;
-  private final Set<Integer> runningParas;         //  List of running checks for paragraphs;
-  private final List<WtResultCache> paragraphsCache;  //  Cache for matches of text rules
+  private final Set<Integer> runningParas;          //  List of running checks for paragraphs;
+  private final List<WtResultCache> paragraphsCache;//  Cache for matches of text rules
+  private final WtLanguageTool lt;                  //  LanguageTool instance  
 
-//  private FlatParagraphTools flatPara;              //  Save information for flat paragraphs (including iterator and iterator provider) for the single document
-//  private ViewCursorTools viewCursor;               //  Get the view cursor for desktop
+//  private FlatParagraphTools flatPara;            //  Save information for flat paragraphs (including iterator and iterator provider) for the single document
+//  private ViewCursorTools viewCursor;             //  Get the view cursor for desktop
   private int numLastVCPara;                        //  Save position of ViewCursor for the single documents
   private List<Integer> numLastFlPara;              //  Save position of FlatParagraph for the single documents
-//  private DocumentCursorTools docCursor = null;     //  Save document cursor for the single document
+//  private DocumentCursorTools docCursor = null;   //  Save document cursor for the single document
   private int changeFrom = 0;                       //  Change result cache from paragraph
   private int changeTo = 0;                         //  Change result cache to paragraph
   private boolean textIsChanged = false;            //  true: check number of paragraphs again
@@ -84,7 +87,8 @@ class WtCheckRequestAnalysis {
 //  CheckRequestAnalysis(int numLastVCPara, int numLastFlPara, int proofInfo, int numParasToCheck, Language fixedLanguage, Language docLanguage,
 //      SingleDocument singleDocument, List<ResultCache> paragraphsCache, ViewCursorTools viewCursor, Map<Integer, String> changedParas) {
   WtCheckRequestAnalysis(int numLastVCPara, List<Integer> numLastFlPara, int proofInfo, int numParasToCheck, Language fixedLanguage, Language docLanguage,
-      WtSingleDocument singleDocument, List<WtResultCache> paragraphsCache, Map<Integer, String> changedParas, Set<Integer> runningParas) throws Throwable {
+      WtSingleDocument singleDocument, List<WtResultCache> paragraphsCache, Map<Integer, String> changedParas, Set<Integer> runningParas,
+      WtLanguageTool lt) throws Throwable {
     debugMode = WtOfficeTools.DEBUG_MODE_CR;
     debugModeTm = WtOfficeTools.DEBUG_MODE_TM;
     this.singleDocument = singleDocument;
@@ -97,6 +101,8 @@ class WtCheckRequestAnalysis {
     this.runningParas = runningParas;
     this.fixedLanguage = fixedLanguage;
     this.docLanguage = docLanguage;
+    this.lt = lt;
+    this.lt.resetSavedCache();
     mDocHandler = singleDocument.getMultiDocumentsHandler();
     xComponent = singleDocument.getXComponent();
     docID = singleDocument.getDocID();
@@ -801,13 +807,14 @@ class WtCheckRequestAnalysis {
                 + "old: " + docCache.getFlatParagraph(nPara) + WtOfficeTools.LOG_LINE_BREAK 
                 + "new: " + chPara + WtOfficeTools.LOG_LINE_BREAK);
       }
-  //    boolean checkOnlyPara = (docCache.getFlatParagraph(nPara).isEmpty() ? false : true);
+      List<SentenceErrors> oldErrors = WtSingleCheck.getSentencesErrosFromOneCache(nPara, singleDocument.getParagraphsCache().get(0), 
+          lt, docCache, LoErrorType.BOTH);
+      lt.saveOldCache(docCache.getAnalyzedParagraph(nPara), oldErrors, nPara);
       docCache.setFlatParagraph(nPara, chPara, locale);
 //      WtMessageHandler.printToLogFile("setFlatParagraph: " + nPara + ", locale: " + WtOfficeTools.localeToString(locale));
       docCache.setFlatParagraphFootnotes(nPara, footnotePos);
       docCache.setFlatParagraphDeletedCharacters(nPara, deletedChars);
       docCache.updateQuoteInfo(singleDocument, nPara);
-  //    mDocHandler.handleLtDictionary(chPara, locale);
       if (useQueue) {
         runningParas.add(nPara);
         changedParas.put(nPara, chPara);

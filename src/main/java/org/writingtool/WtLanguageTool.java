@@ -44,6 +44,7 @@ import org.languagetool.rules.Rule;
 import org.languagetool.rules.RuleMatch;
 import org.writingtool.WtDocumentCache.AnalysedText;
 import org.writingtool.WtDocumentCache.TextParagraph;
+import org.writingtool.WtSingleCheck.SentenceErrors;
 import org.writingtool.config.WtConfiguration;
 import org.writingtool.remote.WtRemoteLanguageTool;
 import org.writingtool.tools.WtMessageHandler;
@@ -68,10 +69,16 @@ public class WtLanguageTool {
   private final UserConfig userConfig;
 
   private WtSortedTextRules sortedTextRules;
+  private WtConfiguration config;
+
+  private List<AnalyzedSentence> lastAnalyzedParagraph = null;
+  private List<SentenceErrors> lastSentenceErrors = null;
+  private int lastNFlat = -1;
+  int lastChanged = -1;
+  
   private boolean isMultiThread;
   private boolean isRemote;
   private boolean doReset;
-  private WtConfiguration config;
 
   public WtLanguageTool(Language language, Language motherTongue, UserConfig userConfig, 
       WtConfiguration config, List<Rule> extraRemoteRules,
@@ -580,6 +587,106 @@ public class WtLanguageTool {
       return lt.getLanguage(); 
     }
   }
+
+  /**
+   * save old cache information
+   */
+  public void saveOldCache(List<AnalyzedSentence> analyzedParagraph, List<SentenceErrors> sentenceErrors, int nFlat) {
+    if (analyzedParagraph != null && sentenceErrors != null) {
+      lastAnalyzedParagraph = new ArrayList<>(analyzedParagraph);
+      lastSentenceErrors = new ArrayList<>(sentenceErrors);
+      lastNFlat = nFlat;
+//    } else {
+//      WtMessageHandler.printToLogFile("WtLanguageTool: saveOldCache: analyzedParagraph or sentenceErrors is null");
+    }
+  }
+  
+  /**
+   * reset saved cache information
+   */
+  public void resetSavedCache() {
+    lastAnalyzedParagraph = null;
+    lastSentenceErrors = null;
+    lastNFlat = -1;
+    lastChanged = -1;
+  }
+
+  /**
+   * returns the sentence that has changed or -1 if no or more than on has changed.
+   * @throws Throwable 
+   */
+  private int singleSentenceChange(List<String> sentences) throws Throwable {
+    lastChanged = -1;
+    for (int i = 0; i < sentences.size() && i < lastAnalyzedParagraph.size(); i++) {
+      String sentence = (String) sentences.get(i);
+      if (!sentence.equals(lastAnalyzedParagraph.get(i).getText())) {
+        if (lastChanged >= 0) {
+          return -1;
+        }
+        lastChanged = i;
+      }
+    }
+    filterSentenceErrors();
+    return lastChanged;
+  }
+  
+  private void filterSentenceErrors() throws Throwable  {
+    if (lastChanged < 0 || lastChanged >= lastSentenceErrors.size()) {
+      return;
+    }
+    SentenceErrors se = lastSentenceErrors.get(lastChanged);
+    lastSentenceErrors.set(lastChanged, new SentenceErrors(se.sentenceStart, se.sentenceEnd, new WtProofreadingError[0]));
+    for (int i = 0; i < lastSentenceErrors.size(); i++) {
+      SentenceErrors sError = lastSentenceErrors.get(i);
+      WtProofreadingError[] errors = sError.sentenceErrors;
+      if (errors != null && errors.length > 0 && i != lastChanged) {
+        List<WtProofreadingError> filteredErrors = new ArrayList<>();
+        for (WtProofreadingError error : errors) {
+          if (!sortedTextRules.isActivateTextRules(0, error.aRuleIdentifier)) {
+            filteredErrors.add(error);
+          }
+        }
+        WtProofreadingError[] err = filteredErrors.toArray(new WtProofreadingError[0]);
+        lastSentenceErrors.set(i, new SentenceErrors(sError.sentenceStart, sError.sentenceEnd, err));
+      }
+    }
+  }
+  
+  public void mergeSentenceErrors(WtResultCache resultCache, int nFPara) throws Throwable {
+    if (lastSentenceErrors == null || resultCache == null || lastChanged < 0 || nFPara != lastNFlat || resultCache.getCacheEntry(nFPara) == null) {
+      return;
+    }
+    List<Integer> positions = resultCache.getCacheEntry(nFPara).nextSentencePositions;
+    if (positions == null) {
+      return;
+    }
+    List<WtProofreadingError> mErrors = new ArrayList<>();
+    for (int i = 0; i < lastSentenceErrors.size() && i < positions.size(); i++) {
+      SentenceErrors sError = lastSentenceErrors.get(i);
+      WtProofreadingError[] errors = sError.sentenceErrors;
+      int ndiff = 0;
+      if (errors != null && errors.length > 0) {
+        if (i > 0) {
+          ndiff = positions.get(i) - sError.sentenceStart;
+        }
+        for (WtProofreadingError error : errors) {
+          if (ndiff > 0) {
+            error.nErrorLength += ndiff;
+          }
+          mErrors.add(error);
+        }
+      }
+    }
+    if(mErrors.size() > 0) {
+      WtProofreadingError[] mergedErrors = mErrors.toArray(new WtProofreadingError[0]);
+      resultCache.add(nFPara, mergedErrors);
+    }
+  }
+  
+  /**
+   * is an single sentence match
+   */
+  
   
   /**
    * Set reset flag
@@ -594,6 +701,49 @@ public class WtLanguageTool {
       super(language, motherTongue, cache, userConfig);
     }
 
+    private List<RuleMatch> checkOneSentence(int changed, String text, List<String> sentences, 
+        List<AnalyzedSentence> analyzedSentences,  @NotNull Set<ToneTag> toneTags) throws Throwable {
+      String changedSentence = sentences.get(changed);
+      List<AnalyzedSentence> singleAnalyzedSentences = new ArrayList<>();
+      List<String> singleSentences = new ArrayList<>();
+      singleSentences.add(changedSentence);
+      singleAnalyzedSentences.add(analyzedSentences.get(changed));
+      List<RuleMatch> mergedRuleMatches = new ArrayList<>();
+      List<RuleMatch> ruleMatches = null;
+//      WtMessageHandler.printToLogFile("WtLaguageTool: checkOneSentence: changed: " + changed);
+      try {
+       ruleMatches = checkInternal(new AnnotatedTextBuilder().addText(changedSentence).build(), 
+            ParagraphHandling.ONLYNONPARA, null, Mode.ALL_BUT_TEXTLEVEL_ONLY, 
+            Level.PICKY, toneTags, null, singleSentences, singleAnalyzedSentences).getRuleMatches();
+      } catch (RuntimeException e) {
+        WtMessageHandler.printToLogFile("LT Exception at text: " + text);
+        WtMessageHandler.printException(e);
+        return new ArrayList<>(0);
+      }
+      int pos = 0;
+      for (int i = 0; i < changed; i++) {
+        pos += sentences.get(i).length();
+      }
+      if (pos > 0) {
+        for (RuleMatch ruleMatch : ruleMatches) {
+          ruleMatch.setOffsetPosition(ruleMatch.getFromPos() + pos, ruleMatch.getToPos() + pos);
+          mergedRuleMatches.add(ruleMatch);
+        }
+      } else {
+        mergedRuleMatches.addAll(ruleMatches);
+      }
+      try {
+        ruleMatches = checkInternal(new AnnotatedTextBuilder().addText(text).build(), ParagraphHandling.ONLYPARA, null, Mode.TEXTLEVEL_ONLY, 
+            Level.PICKY, toneTags, null, sentences, analyzedSentences).getRuleMatches();
+      } catch (RuntimeException e) {
+        WtMessageHandler.printToLogFile("LT Exception at text: " + text);
+        WtMessageHandler.printException(e);
+        return new ArrayList<>(0);
+      }
+      mergedRuleMatches.addAll(ruleMatches);
+      return mergedRuleMatches;
+    }
+    
     public List<RuleMatch> check(String text, ParagraphHandling paraMode, Mode mode, 
         int nFPara, WtSingleDocument document, WtLanguageTool lt, @NotNull Set<ToneTag> toneTags) throws Throwable {
 
@@ -613,6 +763,18 @@ public class WtLanguageTool {
         analyzedSentences = analysedText.analyzedSentences;
         sentences = analysedText.sentences;
         text = analysedText.text;
+        if (nFPara == lastNFlat && mode == Mode.ALL && lastAnalyzedParagraph != null) {
+          int changed = singleSentenceChange(sentences);
+          if (changed >= 0) {
+            return checkOneSentence(changed, text, sentences, analyzedSentences,  toneTags);
+ //         } else {
+ //           WtMessageHandler.printToLogFile("WtLaguageTool: check: more than one sentence changed or no change detected, full check required. changed: " + 
+ //               changed);
+          }
+ //       } else {
+ //         WtMessageHandler.printToLogFile("WtLaguageTool: check: full check required. nFPara: " + nFPara + " lastNFlat: " + lastNFlat +
+ //             " mode: " + mode.name() + " lastAnalyzedParagraph: " + (lastAnalyzedParagraph != null));
+        }
       }
       try {
         return checkInternal(new AnnotatedTextBuilder().addText(text).build(), paraMode, null, mode, 
@@ -668,7 +830,38 @@ public class WtLanguageTool {
     public MultiThreadedJLanguageToolLo(Language language, Language motherTongue, UserConfig userConfig) {
       super(language, motherTongue, userConfig);
     }
-
+    
+    private List<RuleMatch> checkOneSentence(int changed, String text, List<String> sentences, 
+        List<AnalyzedSentence> analyzedSentences,  @NotNull Set<ToneTag> toneTags) throws Throwable {
+      String changedSentence = sentences.get(changed);
+      List<AnalyzedSentence> singleAnalyzedSentences = new ArrayList<>();
+      List<String> singleSentences = new ArrayList<>();
+      singleSentences.add(changedSentence);
+      singleAnalyzedSentences.add(analyzedSentences.get(changed));
+      List<RuleMatch> mergedRuleMatches = new ArrayList<>();
+      List<RuleMatch> ruleMatches = null;
+      try {
+       ruleMatches = checkInternal(new AnnotatedTextBuilder().addText(changedSentence).build(), 
+            ParagraphHandling.ONLYNONPARA, null, Mode.ALL_BUT_TEXTLEVEL_ONLY, 
+            Level.PICKY, toneTags, null, singleSentences, singleAnalyzedSentences).getRuleMatches();
+      } catch (RuntimeException e) {
+        WtMessageHandler.printToLogFile("LT Exception at text: " + text);
+        WtMessageHandler.printException(e);
+        return new ArrayList<>(0);
+      }
+      mergedRuleMatches.addAll(ruleMatches);
+      try {
+        ruleMatches = checkInternal(new AnnotatedTextBuilder().addText(text).build(), ParagraphHandling.ONLYPARA, null, Mode.TEXTLEVEL_ONLY, 
+            Level.PICKY, toneTags, null, sentences, analyzedSentences).getRuleMatches();
+      } catch (RuntimeException e) {
+        WtMessageHandler.printToLogFile("LT Exception at text: " + text);
+        WtMessageHandler.printException(e);
+        return new ArrayList<>(0);
+      }
+      mergedRuleMatches.addAll(ruleMatches);
+      return mergedRuleMatches;
+    }
+    
     public List<RuleMatch> check(String text, ParagraphHandling paraMode, Mode mode, 
         int nFPara, WtSingleDocument document, WtLanguageTool lt, @NotNull Set<ToneTag> toneTags) throws Throwable {
 
@@ -688,6 +881,12 @@ public class WtLanguageTool {
         analyzedSentences = analysedText.analyzedSentences;
         sentences = analysedText.sentences;
         text = analysedText.text;
+        if (nFPara == lastNFlat && mode == Mode.ALL) {
+          int changed = singleSentenceChange(sentences);
+          if (changed >= 0) {
+            return checkOneSentence(changed, text, sentences, analyzedSentences,  toneTags);
+          }
+        }
       }
       try {
         return checkInternal(new AnnotatedTextBuilder().addText(text).build(), paraMode, null, mode, 
