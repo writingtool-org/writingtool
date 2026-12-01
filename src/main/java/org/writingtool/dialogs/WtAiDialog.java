@@ -1694,6 +1694,11 @@ public class WtAiDialog extends Thread implements ActionListener {
       close.setEnabled(true);
       helpImg.setEnabled(enabled);
       closeImg.setEnabled(true);
+      imageWidthValueField.setEnabled(enabled);
+      imageHeightValueField.setEnabled(enabled);
+      imageNumberValueField.setEnabled(enabled);
+      temperatureSlider.setEnabled(enabled);
+      stepSlider.setEnabled(enabled);
   
       String instructionText = imgInstruction.getText();
       boolean noImgInst = instructionText == null || instructionText.isEmpty();
