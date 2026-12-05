@@ -124,7 +124,7 @@ public class WtConfiguration {
   static final String DEFAULT_AI_TTS_URL = "http://localhost:8080/tts/";
   static final String DEFAULT_AI_TTS_APIKEY = "1234567";
   static final String DEFAULT_AI_DICTATION_MODEL = "whisper-small";
-  static final String DEFAULT_AI_DICTATION_URL = "http://192.168.178.11:8080/v1/audio/transcriptions";
+  static final String DEFAULT_AI_DICTATION_URL = "http://localhost:8080/v1/audio/transcriptions";
   static final String DEFAULT_AI_DICTATION_APIKEY = "1234567";
 
   public static final Color GRAMMAR_COLOR_LT = new Color(255, 100, 0);
