@@ -178,6 +178,7 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
   private XWindow buttonAiSummary;              //  the window of button for AI create summary
   private XWindow buttonAiTranslateTextWindow;  //  the window of button for AI translate text
   private XWindow buttonAiTextToSpeechWindow;   //  the window of button for AI text to speech
+  private XWindow buttonAiDictationWindow;      //  the window of button for AI Dictation
   private XWindow cacheAiStatusWindow;          //  the window of AI cache status
   private XWindow queueAiStatusWindow;          //  the window of AI queue status
   private XMultiComponentFactory xMCF;          //  The component factory
@@ -341,6 +342,10 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
       num++;
       buttonAiTextToSpeechWindow = addButtonToContainer(num, WtProtocolHandler.WT_AI_TEXT_TO_SPEECH, "WTAiTextToSpeechSmall.png", "loMenuAiTextToSpeechCommand", buttonContainer);
       buttonAiTextToSpeechWindow.setEnable(documents.getConfiguration().useAiTtsSupport());
+      num++;
+      buttonAiDictationWindow = addButtonToContainer(num, WtProtocolHandler.WT_AI_DICTATION, "WTAiSpeechToTextSmall.png", "loMenuAiDictationCommand",
+          buttonContainer, true, false);
+      buttonAiDictationWindow.setEnable(true);    // TODO: enable only if dictation is supported
       
       // Add Label
       props.put("FontStyleName", "Bold");
@@ -745,15 +750,24 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
   
   private XWindow addButtonToContainer(int num, String cmd, String imageFile, String helpText, 
       XControlContainer buttonContainer) throws Throwable {
-    return addButtonToContainer(num, cmd, imageFile, helpText, buttonContainer, false);
+    return addButtonToContainer(num, cmd, imageFile, helpText, buttonContainer, false, false);
   }
   
   private XWindow addButtonToContainer(int num, String cmd, String imageFile, String helpText, 
       XControlContainer buttonContainer, boolean isAiCmd) throws Throwable {
+    return addButtonToContainer(num, cmd, imageFile, helpText, buttonContainer, false, isAiCmd);
+  }
+
+  private XWindow addButtonToContainer(int num, String cmd, String imageFile, String helpText, 
+      XControlContainer buttonContainer, boolean toogle, boolean isAiCmd) throws Throwable {
     SortedMap<String, Object> bProps = new TreeMap<>();
     bProps.put("ImageURL", "vnd.sun.star.extension://org.openoffice.writingtool.oxt/images/" + imageFile);
     bProps.put("HelpText", messages.getString(helpText));
     bProps.put("ImagePosition", ImagePosition.Centered);
+    if (toogle) {
+      bProps.put("Toggle", true);
+      bProps.put("State", (short) 0);   // switched off
+    }
     XControl button = createButton(xMCF, xContext, "", null, new Rectangle(0, 0, 16, 16), bProps);
     XButton xButton = UnoRuntime.queryInterface(XButton.class, button);
     XActionListener xButtonOptionsAction = new XActionListener() {
@@ -834,6 +848,12 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
     xWindow.setPosSize(BUTTON_MARGIN_LEFT + num * (LIST_BUTTON_WIDTH + BUTTON_MARGIN_BETWEEN), 
         BUTTON_MARGIN_TOP, LIST_BUTTON_WIDTH, BUTTON_WIDTH, PosSize.POSSIZE);
     return xWindow;
+  }
+  
+  private void toggleButtonState(XWindow xWindow, boolean bState) throws Throwable {
+    XControl xControl = UnoRuntime.queryInterface(XControl.class, xWindow);
+    XPropertySet props = UnoRuntime.queryInterface(XPropertySet.class, xControl.getModel());
+    props.setPropertyValue("State", bState ? (short) 1 : (short) 0);
   }
   
   private void setActivateRulesListToListBox() throws Throwable {
@@ -984,6 +1004,8 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
     buttonAiSummary.setEnable(isAiSupport);
     buttonAiTranslateTextWindow.setEnable(isAiSupport);
     buttonAiTextToSpeechWindow.setEnable(documents.getConfiguration().useAiTtsSupport());
+    buttonAiDictationWindow.setEnable(true);    // TODO: enable only if dictation is supported
+    toggleButtonState(buttonAiDictationWindow, WtDocumentsHandler.dictationIsRunning());
     if (isAiSupport) {
       OverrideButtonTop = CONTAINER_TOP + 2 * containerHeight + 
           4 * CONTAINER_MARGIN_BETWEEN + LABEL_HEIGHT + 2 * BUTTON_CONTAINER_HEIGHT;

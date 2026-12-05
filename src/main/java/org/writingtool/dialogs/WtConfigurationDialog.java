@@ -26,6 +26,7 @@ import org.languagetool.languagemodel.LuceneLanguageModel;
 import org.languagetool.rules.Rule;
 import org.languagetool.rules.RuleOption;
 import org.writingtool.WritingTool;
+import org.writingtool.aisupport.WtAiDictation;
 import org.writingtool.aisupport.WtAiRemote;
 import org.writingtool.config.WtCategoryNode;
 import org.writingtool.config.WtCheckBoxTreeCellRenderer;
@@ -3324,11 +3325,413 @@ public class WtConfigurationDialog implements ActionListener {
     return aiOptionPanel;
   }
   
+  private JPanel getOfficeAiDictationElements() throws Throwable {
+    JPanel aiOptionPanel = new JPanel();
+    aiOptionPanel.setLayout(new GridBagLayout());
+    GridBagConstraints cons = new GridBagConstraints();
+    cons.insets = new Insets(6, 6, 6, 6);
+    cons.gridx = 0;
+    cons.gridy = 0;
+    cons.anchor = GridBagConstraints.NORTHWEST;
+    cons.fill = GridBagConstraints.NONE;
+    cons.weightx = 10.0f;
+    cons.weighty = 0.0f;
+    
+    JLabel otherUrlLabel = new JLabel(messages.getString("optionDialogAiUrl") + ":");
+
+    JTextField aiUrlField = new JTextField(config.aiDictationUrl() ==  null ? "" : config.aiDictationUrl(), 25);
+    aiUrlField.setMinimumSize(new Dimension(100, 25));
+    aiUrlField.getDocument().addDocumentListener(new DocumentListener() {
+      @Override
+      public void insertUpdate(DocumentEvent e) {
+        changedUpdate(e);
+      }
+      @Override
+      public void removeUpdate(DocumentEvent e) {
+        changedUpdate(e);
+      }
+      @Override
+      public void changedUpdate(DocumentEvent e) {
+        String serverName = aiUrlField.getText();
+        serverName = serverName.trim();
+        if(serverName.isEmpty()) {
+          serverName = null;
+        }
+        if (config.isValidAiServerUrl(serverName)) {
+          aiUrlField.setForeground(Color.BLACK);
+          config.setAiDictationUrl(serverName);;
+        } else {
+          aiUrlField.setForeground(Color.RED);
+        }
+      }
+    });
+
+    JLabel modelLabel = new JLabel(messages.getString("optionDialogAiModel") + ":");
+
+    JTextField modelField = new JTextField(config.aiDictationModel() ==  null ? "" : config.aiDictationModel(), 25);
+    modelField.setMinimumSize(new Dimension(100, 25));
+    modelField.getDocument().addDocumentListener(new DocumentListener() {
+      @Override
+      public void insertUpdate(DocumentEvent e) {
+        changedUpdate(e);
+      }
+      @Override
+      public void removeUpdate(DocumentEvent e) {
+        changedUpdate(e);
+      }
+      @Override
+      public void changedUpdate(DocumentEvent e) {
+        String model = modelField.getText();
+        model = model.trim();
+        if(model.isEmpty()) {
+          model = null;
+        }
+        if (model != null) {
+          config.setAiDictationModel(model);
+        }
+      }
+    });
+
+    JLabel apiKeyLabel = new JLabel(messages.getString("optionDialogAiApiKey") + ":");
+
+    JTextField apiKeyField = new JTextField(config.aiDictationApiKey() ==  null ? "" : config.aiDictationApiKey(), 25);
+    apiKeyField.setMinimumSize(new Dimension(100, 25));
+    apiKeyField.getDocument().addDocumentListener(new DocumentListener() {
+      @Override
+      public void insertUpdate(DocumentEvent e) {
+        changedUpdate(e);
+      }
+      @Override
+      public void removeUpdate(DocumentEvent e) {
+        changedUpdate(e);
+      }
+      @Override
+      public void changedUpdate(DocumentEvent e) {
+        String apiKey = apiKeyField.getText();
+        apiKey = apiKey.trim();
+        config.setAiDictationApiKey(apiKey);
+      }
+    });
+    
+    JCheckBox useDictationPromptBox = new JCheckBox(messages.getString("optionDialogAiDictationUsePrompt"));
+    useDictationPromptBox.setSelected(config.getAiDictationUsePrompt());
+    useDictationPromptBox.addActionListener(e -> {
+      config.setAiDictationUsePrompt(useDictationPromptBox.isSelected());
+    });
+    
+    JLabel silenceLevelLabel = new JLabel(messages.getString("optionDialogAiDictationSilenceLevel") + ":");
+    JTextField silenceLevelField = new JTextField("   ", 3);
+    silenceLevelField.setMinimumSize(new Dimension(50, 28));  // without this the box is just a few pixels small, but why?
+    silenceLevelField.setText("" + config.getAiDictationSilenceLevel());
+    silenceLevelField.getDocument().addDocumentListener(new DocumentListener() {
+      @Override
+      public void insertUpdate(DocumentEvent e) {
+        changedUpdate(e);
+      }
+      @Override
+      public void removeUpdate(DocumentEvent e) {
+        changedUpdate(e);
+      }
+      @Override
+      public void changedUpdate(DocumentEvent e) {
+        try {
+          int num = 0;
+          try {
+            num = Integer.parseInt(silenceLevelField.getText().trim());
+          } catch (NumberFormatException e1) {
+          }
+          if (num < 1) {
+            silenceLevelField.setForeground(Color.RED);
+          } else {
+            silenceLevelField.setForeground(null);
+            config.setAiDictationSilenceLevel(num);
+          }
+        } catch (Throwable t) {
+          WtMessageHandler.showError(t);
+        }
+      }
+    });
+    JPanel silenceLevelPanel = new JPanel();
+    silenceLevelPanel.setLayout(new GridBagLayout());
+    GridBagConstraints cons12 = new GridBagConstraints();
+    cons12.gridx = 0;
+    cons12.gridy = 0;
+    cons12.anchor = GridBagConstraints.NORTHWEST;
+    cons12.fill = GridBagConstraints.BOTH;
+    cons12.weightx = 0.0f;
+    cons12.weighty = 0.0f;
+    cons12.insets = new Insets(0, 0, 0, 8);
+    silenceLevelPanel.add(silenceLevelLabel, cons12);
+    cons12.gridx++;
+    silenceLevelPanel.add(silenceLevelField, cons12);
+    
+    JLabel pauseMsLabel = new JLabel(messages.getString("optionDialogAiDictationPauseMs") + ":");
+    JTextField pauseMsField = new JTextField("   ", 3);
+    pauseMsField.setMinimumSize(new Dimension(50, 28));  // without this the box is just a few pixels small, but why?
+    pauseMsField.setText("" + config.getAiDictationPauseMs());
+    pauseMsField.getDocument().addDocumentListener(new DocumentListener() {
+      @Override
+      public void insertUpdate(DocumentEvent e) {
+        changedUpdate(e);
+      }
+      @Override
+      public void removeUpdate(DocumentEvent e) {
+        changedUpdate(e);
+      }
+      @Override
+      public void changedUpdate(DocumentEvent e) {
+        try {
+          int num = 0;
+          try {
+            num = Integer.parseInt(pauseMsField.getText().trim());
+          } catch (NumberFormatException e1) {
+          }
+          if (num < 1) {
+            pauseMsField.setForeground(Color.RED);
+          } else {
+            pauseMsField.setForeground(null);
+            config.setAiDictationPauseMs(num);
+          }
+        } catch (Throwable t) {
+          WtMessageHandler.showError(t);
+        }
+      }
+    });
+    JPanel pauseMsPanel = new JPanel();
+    pauseMsPanel.setLayout(new GridBagLayout());
+    cons12 = new GridBagConstraints();
+    cons12.gridx = 0;
+    cons12.gridy = 0;
+    cons12.anchor = GridBagConstraints.NORTHWEST;
+    cons12.fill = GridBagConstraints.BOTH;
+    cons12.weightx = 0.0f;
+    cons12.weighty = 0.0f;
+    cons12.insets = new Insets(0, 0, 0, 8);
+    pauseMsPanel.add(pauseMsLabel, cons12);
+    cons12.gridx++;
+    pauseMsPanel.add(pauseMsField, cons12);
+    
+    JLabel minVoicedLabel = new JLabel(messages.getString("optionDialogAiDictationMinVoiced") + ":");
+    JTextField minVoicedField = new JTextField("   ", 3);
+    minVoicedField.setMinimumSize(new Dimension(50, 28));  // without this the box is just a few pixels small, but why?
+    minVoicedField.setText("" + config.getAiDictationMinVoicedMs());
+    minVoicedField.getDocument().addDocumentListener(new DocumentListener() {
+      @Override
+      public void insertUpdate(DocumentEvent e) {
+        changedUpdate(e);
+      }
+      @Override
+      public void removeUpdate(DocumentEvent e) {
+        changedUpdate(e);
+      }
+      @Override
+      public void changedUpdate(DocumentEvent e) {
+        try {
+          int num = 0;
+          try {
+            num = Integer.parseInt(minVoicedField.getText().trim());
+          } catch (NumberFormatException e1) {
+          }
+          if (num < 1) {
+            minVoicedField.setForeground(Color.RED);
+          } else {
+            minVoicedField.setForeground(null);
+            config.setAiDictationMinVoicedMs(num);
+          }
+        } catch (Throwable t) {
+          WtMessageHandler.showError(t);
+        }
+      }
+    });
+    JPanel minVoicedPanel = new JPanel();
+    minVoicedPanel.setLayout(new GridBagLayout());
+    cons12 = new GridBagConstraints();
+    cons12.gridx = 0;
+    cons12.gridy = 0;
+    cons12.anchor = GridBagConstraints.NORTHWEST;
+    cons12.fill = GridBagConstraints.BOTH;
+    cons12.weightx = 0.0f;
+    cons12.weighty = 0.0f;
+    cons12.insets = new Insets(0, 0, 0, 8);
+    minVoicedPanel.add(minVoicedLabel, cons12);
+    cons12.gridx++;
+    minVoicedPanel.add(minVoicedField, cons12);
+    
+    JLabel MaxChunkLabel = new JLabel(messages.getString("optionDialogAiDictationMaxChunk") + ":");
+    JTextField MaxChunkField = new JTextField("   ", 3);
+    MaxChunkField.setMinimumSize(new Dimension(50, 28));  // without this the box is just a few pixels small, but why?
+    MaxChunkField.setText("" + config.getAiDictationMaxChunkSec());
+    MaxChunkField.getDocument().addDocumentListener(new DocumentListener() {
+      @Override
+      public void insertUpdate(DocumentEvent e) {
+        changedUpdate(e);
+      }
+      @Override
+      public void removeUpdate(DocumentEvent e) {
+        changedUpdate(e);
+      }
+      @Override
+      public void changedUpdate(DocumentEvent e) {
+        try {
+          int num = 0;
+          try {
+            num = Integer.parseInt(MaxChunkField.getText().trim());
+          } catch (NumberFormatException e1) {
+          }
+          if (num < 1) {
+            MaxChunkField.setForeground(Color.RED);
+          } else {
+            MaxChunkField.setForeground(null);
+            config.setAiDictationMaxChunkSec(num);
+          }
+        } catch (Throwable t) {
+          WtMessageHandler.showError(t);
+        }
+      }
+    });
+    JPanel MaxChunkPanel = new JPanel();
+    silenceLevelPanel.setLayout(new GridBagLayout());
+    cons12 = new GridBagConstraints();
+    cons12.gridx = 0;
+    cons12.gridy = 0;
+    cons12.anchor = GridBagConstraints.NORTHWEST;
+    cons12.fill = GridBagConstraints.BOTH;
+    cons12.weightx = 0.0f;
+    cons12.weighty = 0.0f;
+    cons12.insets = new Insets(0, 0, 0, 8);
+    MaxChunkPanel.add(MaxChunkLabel, cons12);
+    cons12.gridx++;
+    MaxChunkPanel.add(MaxChunkField, cons12);
+    
+    JCheckBox useAiSupportBox = new JCheckBox(messages.getString("optionDialogUseAiSupport"));
+    useAiSupportBox.setSelected(config.useAiDictationSupport());
+    useDictationPromptBox.setEnabled(useAiSupportBox.isSelected());
+    silenceLevelLabel.setEnabled(useAiSupportBox.isSelected());
+    silenceLevelField.setEnabled(useAiSupportBox.isSelected());
+    pauseMsLabel.setEnabled(useAiSupportBox.isSelected());
+    pauseMsField.setEnabled(useAiSupportBox.isSelected());
+    minVoicedLabel.setEnabled(useAiSupportBox.isSelected());
+    minVoicedField.setEnabled(useAiSupportBox.isSelected());
+    MaxChunkLabel.setEnabled(useAiSupportBox.isSelected());
+    MaxChunkField.setEnabled(useAiSupportBox.isSelected());
+
+    useAiSupportBox.addItemListener(e -> {
+      config.setUseAiDictationSupport(useAiSupportBox.isSelected());
+      aiUrlField.setEnabled(useAiSupportBox.isSelected());
+      modelField.setEnabled(useAiSupportBox.isSelected());
+      apiKeyField.setEnabled(useAiSupportBox.isSelected());
+      useDictationPromptBox.setEnabled(useAiSupportBox.isSelected());
+      silenceLevelLabel.setEnabled(useAiSupportBox.isSelected());
+      silenceLevelField.setEnabled(useAiSupportBox.isSelected());
+      pauseMsLabel.setEnabled(useAiSupportBox.isSelected());
+      pauseMsField.setEnabled(useAiSupportBox.isSelected());
+      minVoicedLabel.setEnabled(useAiSupportBox.isSelected());
+      minVoicedField.setEnabled(useAiSupportBox.isSelected());
+      MaxChunkLabel.setEnabled(useAiSupportBox.isSelected());
+      MaxChunkField.setEnabled(useAiSupportBox.isSelected());
+    });
+    
+    aiUrlField.setEnabled(config.useAiDictationSupport());
+    modelField.setEnabled(config.useAiDictationSupport());
+    apiKeyField.setEnabled(config.useAiDictationSupport());
+
+    JButton testButton = new JButton(messages.getString("optionDialogAiTestButton"));
+
+    testButton.addActionListener(e -> {
+      try {
+        testButton.setEnabled(false);
+        dialog.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        WtAiDictation aiDictation = new WtAiDictation();
+        String output = aiDictation.test();
+        testButton.setEnabled(true);
+        dialog.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
+        if (output != null) {
+          WtOptionPane.showMessageDialog(dialog, messages.getString("optionDialogAiTestMessage"));
+        } 
+      } catch (Throwable e1) {
+        testButton.setEnabled(true);
+        dialog.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
+        WtMessageHandler.printException(e1);
+      }
+    });
+ 
+    JLabel experimentalHint = new JLabel(messages.getString("optionDialogAiExperimentalHint"));
+    experimentalHint.setForeground(Color.red);
+    cons.gridy++;
+    aiOptionPanel.add(experimentalHint, cons);
+    JLabel qualityHint = new JLabel(messages.getString("optionDialogAiQualityHint"));
+    if (config.getThemeSelection() == WtGeneralTools.THEME_FLATDARK) {
+      qualityHint.setForeground(WtConfiguration.HINT_COLOR_BLUE);
+    } else {
+      qualityHint.setForeground(Color.blue);
+    }
+    cons.gridy++;
+    aiOptionPanel.add(qualityHint, cons);
+    cons.gridy++;
+    aiOptionPanel.add(getAiInstallationHint(), cons);
+    cons.insets = new Insets(16, SHIFT2, 0, 0);
+    cons.gridy++;
+    aiOptionPanel.add(useAiSupportBox, cons);
+    JPanel serverPanel = new JPanel();
+    serverPanel.setLayout(new GridBagLayout());
+    GridBagConstraints cons1 = new GridBagConstraints();
+    cons1.insets = new Insets(YSHIFT1, SHIFT2, 0, 0);
+    cons1.gridx = 0;
+    cons1.gridy = 0;
+    cons1.anchor = GridBagConstraints.WEST;
+    cons1.fill = GridBagConstraints.NONE;
+    cons1.weightx = 0.0f;
+    serverPanel.add(otherUrlLabel, cons1);
+    cons1.gridy++;
+    cons1.insets = new Insets(0, SHIFT2, 0, 0);
+    serverPanel.add(aiUrlField, cons1);
+    cons1.gridy++;
+    cons1.insets = new Insets(YSHIFT1, SHIFT2, 0, 0);
+    serverPanel.add(modelLabel, cons1);
+    cons1.gridy++;
+    cons1.insets = new Insets(0, SHIFT2, 0, 0);
+    serverPanel.add(modelField, cons1);
+    cons1.gridy++;
+    cons1.insets = new Insets(YSHIFT1, SHIFT2, 0, 0);
+    serverPanel.add(apiKeyLabel, cons1);
+    cons1.gridy++;
+    cons1.insets = new Insets(0, SHIFT2, 0, 0);
+    serverPanel.add(apiKeyField, cons1);
+    cons1.gridx++;
+    serverPanel.add(testButton, cons1);
+
+    cons.insets = new Insets(0, SHIFT2, 0, 0);
+    cons.gridx = 0;
+    cons.gridy++;
+    aiOptionPanel.add(serverPanel, cons);
+
+    cons.insets = new Insets(12, 6, 6, 6);
+    cons.fill = GridBagConstraints.NONE;
+    cons.gridy++;
+    aiOptionPanel.add(useDictationPromptBox, cons);
+    cons.insets = new Insets(12, 6, 3, 6);
+    cons.gridy++;
+    aiOptionPanel.add(silenceLevelPanel, cons);
+    cons.insets = new Insets(6, 6, 3, 6);
+    cons.gridy++;
+    aiOptionPanel.add(pauseMsPanel, cons);
+    cons.gridy++;
+    aiOptionPanel.add(minVoicedPanel, cons);
+    cons.gridy++;
+    aiOptionPanel.add(MaxChunkPanel, cons);
+    cons.gridy++;
+    cons.weighty = 10.0f;
+    aiOptionPanel.add(new JLabel(" "), cons);
+    
+    return aiOptionPanel;
+  }
+  
   private JTabbedPane getOfficeAiElements() throws Throwable {
     JTabbedPane tabbedpane = new JTabbedPane();
     tabbedpane.add(messages.getString("aiDialogTabText"), getOfficeAiTextElements());
     tabbedpane.add(messages.getString("aiDialogTabImages"), getOfficeAiImgElements());
     tabbedpane.add(messages.getString("optionDialogAiTextToSpeech"), getOfficeAiTtsElements());
+    tabbedpane.add(messages.getString("optionDialogAiDictation"), getOfficeAiDictationElements());
     return tabbedpane;
   }
   

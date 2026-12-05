@@ -53,6 +53,7 @@ import org.languagetool.tools.Tools;
 import org.writingtool.WtDocumentCache.TextParagraph;
 import org.writingtool.WtSingleDocument.RuleDesc;
 import org.writingtool.aisupport.WtAiCheckQueue;
+import org.writingtool.aisupport.WtAiDictation;
 import org.writingtool.aisupport.WtAiErrorDetection;
 import org.writingtool.aisupport.WtAiParagraphChanging;
 import org.writingtool.aisupport.WtAiRemote.AiCommand;
@@ -165,6 +166,7 @@ public class WtDocumentsHandler {
   private static WtQuotesChangeDialog quotesChangeDialog = null;  //  dialog to change quotes
   private static WtAiDialog aiDialog = null;                //  dialog for general AI support (show only one AI panel)
   private static WaitDialogThread waitDialog = null;        //  window for initialization of dialogs
+  private static WtAiDictation aiDictation = null;          //  dictation (AI) is running (aiDictation != null) or not (aiDictation == null)
   private WtHelper wtHelper = null;                         //  Helper to check for Impress and Calc documents
   private boolean dialogIsRunning = false;                  //  The dialog was started
 
@@ -716,6 +718,10 @@ public class WtDocumentsHandler {
    */
   public void setStatAnDialogClose() {
     statAnDialog = null;
+  }
+  
+  public static boolean dictationIsRunning() {
+    return aiDictation != null;
   }
   
   /**
@@ -1832,6 +1838,18 @@ public class WtDocumentsHandler {
     }
   }
   
+  public void runAiDictation() throws Throwable {
+    if (aiDictation == null) {
+      aiDictation = new WtAiDictation();
+      aiDictation.start();
+    } else {
+//      WtMessageHandler.printToLogFile("MultiDocumentsHandler: runAiDictation: stop Dictation");
+      aiDictation.stop();
+      aiDictation = null;
+    }
+    updateButtons();
+  }
+  
   public WtAiSummaryDialog getAiSummaryDialog() {
     return aiSummaryDialog;
   }
@@ -2510,6 +2528,9 @@ public class WtDocumentsHandler {
         runAiTextToSpeech();
       } else if (WtProtocolHandler.WT_AI_SUMMARY.equals(sEvent)) {
         runAiSummaryDialog();
+      } else if (WtProtocolHandler.WT_AI_DICTATION.equals(sEvent)) {
+//        WtMessageHandler.showMessage("WtDocumentHandler: trigger: AI Dictation triggered");
+        runAiDictation();
       } else if (WtProtocolHandler.WT_REMOTE_HINT.equals(sEvent)) {
         if (getConfiguration().useOtherServer()) {
           WtMessageHandler.showMessage(MessageFormat.format(messages.getString("remoteInfoOtherServer"), 

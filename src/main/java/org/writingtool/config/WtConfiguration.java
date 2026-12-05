@@ -81,6 +81,10 @@ public class WtConfiguration {
   static final int DEFAULT_CHECK_DIRECT_SPEECH = CHECK_DIRECT_SPEECH_YES;
   static final int DEFAULT_THEME_SELECTION = WtGeneralTools.THEME_FLATLIGHT;
   static final int DEFAULT_AI_SHOW_STYLISTIC_CHANGES = 0;
+  static final int DEFAULT_AI_DICTATION_SILENCE_LEVEL = 500;
+  static final int DEFAULT_AI_DICTATION_PAUSE_MS = 700;
+  static final int DEFAULT_AI_DICTATION_MIN_VOICED_MS = 200;
+  static final int DEFAULT_AI_DICTATION_MAX_CHUNK_SEC = 25;
 
   static final RenewCache DEFAULT_RENEW_CACHE = RenewCache.NEW_VERSION;
 
@@ -105,8 +109,10 @@ public class WtConfiguration {
   static final boolean DEFAULT_USE_AI_SUPPORT = false;
   static final boolean DEFAULT_USE_AI_IMG_SUPPORT = false;
   static final boolean DEFAULT_USE_AI_TTS_SUPPORT = false;
+  static final boolean DEFAULT_USE_AI_DICTATION_SUPPORT = false;
   static final boolean DEFAULT_AI_AUTO_CORRECT = true;
   static final boolean DEFAULT_AI_AUTO_SUGGESTION = false;
+  static final boolean DEFAULT_AI_DICTATION_USE_PROMPT = true;
   
   static final String DEFAULT_AI_MODEL = "gpt-4";
   static final String DEFAULT_AI_URL = "http://localhost:8080/v1/chat/completions/";
@@ -117,6 +123,9 @@ public class WtConfiguration {
   static final String DEFAULT_AI_TTS_MODEL = "voice-de-eva_k-x-low";
   static final String DEFAULT_AI_TTS_URL = "http://localhost:8080/tts/";
   static final String DEFAULT_AI_TTS_APIKEY = "1234567";
+  static final String DEFAULT_AI_DICTATION_MODEL = "whisper-small";
+  static final String DEFAULT_AI_DICTATION_URL = "http://192.168.178.11:8080/v1/audio/transcriptions";
+  static final String DEFAULT_AI_DICTATION_APIKEY = "1234567";
 
   public static final Color GRAMMAR_COLOR_LT = new Color(255, 100, 0);
   public static final Color STYLE_COLOR_WT = new Color(0, 100, 0);
@@ -203,6 +212,15 @@ public class WtConfiguration {
   private static final String AI_TTS_APIKEY_KEY = "aiTtsApiKey";
   private static final String AI_TTS_MODEL_KEY = "aiTtsModel";
   private static final String AI_USE_AI_TTS_SUPPORT_KEY = "useAiTtsSupport";
+  private static final String AI_DICTATION_URL_KEY = "aiDictationUrl";
+  private static final String AI_DICTATION_APIKEY_KEY = "aiDictationApiKey";
+  private static final String AI_DICTATION_MODEL_KEY = "aiDictationModel";
+  private static final String AI_USE_AI_DICTATION_SUPPORT_KEY = "useAiDictationSupport";
+  private static final String AI_DICTATION_SILENCE_LEVEL_KEY = "aiDictationSilenceLevel";
+  private static final String AI_DICTATION_PAUSE_MS_KEY = "aiDictationPauseMs";
+  private static final String AI_DICTATION_MIN_VOICED_MS_KEY = "aiDictationMinVoicedMs";
+  private static final String AI_DICTATION_MAX_CHUNK_SEC_KEY = "aiDictationMaxChunkSec";
+  private static final String AI_DICTATION_USE_PROMPT_KEY = "aiDictationUsePrompt";
 
   private static final String DELIMITER = ",";
   // find all comma followed by zero or more white space characters that are preceded by ":" AND a valid 6-digit hex code
@@ -308,6 +326,15 @@ public class WtConfiguration {
   private String aiTtsApiKey = DEFAULT_AI_TTS_APIKEY;
   private String aiTtsModel = DEFAULT_AI_TTS_MODEL;
   private boolean useAiTtsSupport = DEFAULT_USE_AI_TTS_SUPPORT;
+  private String aiDictationUrl = DEFAULT_AI_DICTATION_URL;
+  private String aiDictationApiKey = DEFAULT_AI_DICTATION_APIKEY;
+  private String aiDictationModel = DEFAULT_AI_DICTATION_MODEL;
+  private boolean useAiDictationSupport = DEFAULT_USE_AI_DICTATION_SUPPORT;
+  private int aiDictationSilenceLevel = DEFAULT_AI_DICTATION_SILENCE_LEVEL;
+  private int aiDictationPauseMs = DEFAULT_AI_DICTATION_PAUSE_MS;
+  private int aiDictationMinVoicedMs = DEFAULT_AI_DICTATION_MIN_VOICED_MS;
+  private int aiDictationMaxChunkSec = DEFAULT_AI_DICTATION_MAX_CHUNK_SEC;
+  private boolean aiDictationUsePrompt = DEFAULT_AI_DICTATION_USE_PROMPT;
   
   /**
    * Uses the configuration file from the default location.
@@ -412,6 +439,15 @@ public class WtConfiguration {
     aiTtsApiKey = DEFAULT_AI_TTS_APIKEY;
     aiTtsModel = DEFAULT_AI_TTS_MODEL;
     useAiTtsSupport = DEFAULT_USE_AI_TTS_SUPPORT;
+    aiDictationUrl = DEFAULT_AI_DICTATION_URL;
+    aiDictationApiKey = DEFAULT_AI_DICTATION_APIKEY;
+    aiDictationModel = DEFAULT_AI_DICTATION_MODEL;
+    useAiDictationSupport = DEFAULT_USE_AI_DICTATION_SUPPORT;
+    aiDictationSilenceLevel = DEFAULT_AI_DICTATION_SILENCE_LEVEL;
+    aiDictationPauseMs = DEFAULT_AI_DICTATION_PAUSE_MS;
+    aiDictationMinVoicedMs = DEFAULT_AI_DICTATION_MIN_VOICED_MS;
+    aiDictationMaxChunkSec = DEFAULT_AI_DICTATION_MAX_CHUNK_SEC;
+    aiDictationUsePrompt = DEFAULT_AI_DICTATION_USE_PROMPT;
     externalRuleDirectory = null;
     lookAndFeelName = null;
     currentProfile = null;
@@ -505,6 +541,15 @@ public class WtConfiguration {
     this.aiTtsApiKey = configuration.aiTtsApiKey;
     this.aiTtsModel = configuration.aiTtsModel;
     this.useAiTtsSupport = configuration.useAiTtsSupport;
+    this.aiDictationUrl = configuration.aiDictationUrl;
+    this.aiDictationApiKey = configuration.aiDictationApiKey;
+    this.aiDictationModel = configuration.aiDictationModel;
+    this.useAiDictationSupport = configuration.useAiDictationSupport;
+    this.aiDictationSilenceLevel = configuration.aiDictationSilenceLevel;
+    this.aiDictationPauseMs = configuration.aiDictationPauseMs;
+    this.aiDictationMinVoicedMs = configuration.aiDictationMinVoicedMs;
+    this.aiDictationMaxChunkSec = configuration.aiDictationMaxChunkSec;
+    this.aiDictationUsePrompt = configuration.aiDictationUsePrompt;
     
     this.disabledRuleIds.clear();
     this.disabledRuleIds.addAll(configuration.disabledRuleIds);
@@ -834,6 +879,78 @@ public class WtConfiguration {
 
   public void setUseAiTtsSupport(boolean useAiTtsSupport) {
     this.useAiTtsSupport = useAiTtsSupport;
+  }
+
+  public String aiDictationUrl() {
+    return aiDictationUrl;
+  }
+
+  public void setAiDictationUrl(String aiDictationUrl) {
+    this.aiDictationUrl = aiDictationUrl;
+  }
+
+  public String aiDictationModel() {
+    return aiDictationModel;
+  }
+
+  public void setAiDictationModel(String aiDictationModel) {
+    this.aiDictationModel = aiDictationModel;
+  }
+
+  public String aiDictationApiKey() {
+    return aiDictationApiKey;
+  }
+
+  public void setAiDictationApiKey(String aiDictationApiKey) {
+    this.aiDictationApiKey = aiDictationApiKey;
+  }
+
+  public boolean useAiDictationSupport() {
+    return useAiDictationSupport;
+  }
+
+  public void setUseAiDictationSupport(boolean useAiDictationSupport) {
+    this.useAiDictationSupport = useAiDictationSupport;
+  }
+
+  public int getAiDictationSilenceLevel() {
+    return aiDictationSilenceLevel;
+  }
+  
+  public void setAiDictationSilenceLevel(int aiDictationSilenceLevel) {
+    this.aiDictationSilenceLevel = aiDictationSilenceLevel;
+  }
+  
+  public int getAiDictationPauseMs() {
+    return aiDictationPauseMs;
+  }
+  
+  public void setAiDictationPauseMs(int aiDictationPauseMs) {
+    this.aiDictationPauseMs = aiDictationPauseMs;
+  }
+  
+  public int getAiDictationMinVoicedMs() {
+    return aiDictationMinVoicedMs;
+  }
+  
+  public void setAiDictationMinVoicedMs(int aiDictationMinVoicedMs) {
+    this.aiDictationMinVoicedMs = aiDictationMinVoicedMs;
+  }
+  
+  public int getAiDictationMaxChunkSec() {
+    return aiDictationMaxChunkSec;
+  }
+  
+  public void setAiDictationMaxChunkSec(int aiDictationMaxChunkSec) {
+    this.aiDictationMaxChunkSec = aiDictationMaxChunkSec;
+  }
+  
+  public boolean getAiDictationUsePrompt() {
+    return aiDictationUsePrompt;
+  }
+  
+  public void setAiDictationUsePrompt(boolean aiDictationUsePrompt) {
+    this.aiDictationUsePrompt = aiDictationUsePrompt;
   }
 
   public String getRemoteApiKey() {
@@ -1948,6 +2065,51 @@ public class WtConfiguration {
       useAiTtsSupport = Boolean.parseBoolean(aiString);
     }
     
+    aiString = (String) props.get(prefix + AI_DICTATION_URL_KEY);
+    if (aiString != null) {
+      aiDictationUrl = aiString;
+    }
+    
+    aiString = (String) props.get(prefix + AI_DICTATION_MODEL_KEY);
+    if (aiString != null) {
+      aiDictationModel = aiString;
+    }
+    
+    aiString = (String) props.get(prefix + AI_DICTATION_APIKEY_KEY);
+    if (aiString != null) {
+      aiDictationApiKey = aiString;
+    }
+    
+    aiString = (String) props.get(prefix + AI_USE_AI_DICTATION_SUPPORT_KEY);
+    if (aiString != null) {
+      useAiDictationSupport = Boolean.parseBoolean(aiString);
+    }
+    
+    aiString = (String) props.get(prefix + AI_DICTATION_SILENCE_LEVEL_KEY);
+    if (aiString != null) {
+      aiDictationSilenceLevel = Integer.parseInt(aiString);
+    }
+    
+    aiString = (String) props.get(prefix + AI_DICTATION_PAUSE_MS_KEY);
+    if (aiString != null) {
+      aiDictationPauseMs = Integer.parseInt(aiString);
+    }
+    
+    aiString = (String) props.get(prefix + AI_DICTATION_MIN_VOICED_MS_KEY);
+    if (aiString != null) {
+      aiDictationMinVoicedMs = Integer.parseInt(aiString);
+    }
+    
+    aiString = (String) props.get(prefix + AI_DICTATION_MAX_CHUNK_SEC_KEY);
+    if (aiString != null) {
+      aiDictationMaxChunkSec = Integer.parseInt(aiString);
+    }
+    
+    aiString = (String) props.get(prefix + AI_DICTATION_USE_PROMPT_KEY);
+    if (aiString != null) {
+      aiDictationUsePrompt = Boolean.parseBoolean(aiString);
+    }
+    
     String rulesValuesString = (String) props.get(prefix + CONFIGURABLE_RULE_VALUES_KEY + qualifier);
     if (rulesValuesString == null) {
       rulesValuesString = (String) props.get(prefix + CONFIGURABLE_RULE_VALUES_KEY);
@@ -2229,6 +2391,15 @@ public class WtConfiguration {
     allProfileKeys.add(AI_TTS_APIKEY_KEY);
     allProfileKeys.add(AI_TTS_MODEL_KEY);
     allProfileKeys.add(AI_USE_AI_TTS_SUPPORT_KEY);
+    allProfileKeys.add(AI_DICTATION_URL_KEY);
+    allProfileKeys.add(AI_DICTATION_APIKEY_KEY);
+    allProfileKeys.add(AI_DICTATION_MODEL_KEY);
+    allProfileKeys.add(AI_USE_AI_DICTATION_SUPPORT_KEY);
+    allProfileKeys.add(AI_DICTATION_SILENCE_LEVEL_KEY);
+    allProfileKeys.add(AI_DICTATION_PAUSE_MS_KEY);
+    allProfileKeys.add(AI_DICTATION_MIN_VOICED_MS_KEY);
+    allProfileKeys.add(AI_DICTATION_MAX_CHUNK_SEC_KEY);
+    allProfileKeys.add(AI_DICTATION_USE_PROMPT_KEY);
 
     allProfileLangKeys.add(DISABLED_RULES_KEY);
     allProfileLangKeys.add(ENABLED_RULES_KEY);
@@ -2416,6 +2587,33 @@ public class WtConfiguration {
     }
     if (useAiTtsSupport != DEFAULT_USE_AI_TTS_SUPPORT) {
       props.setProperty(prefix + AI_USE_AI_TTS_SUPPORT_KEY, Boolean.toString(useAiTtsSupport));
+    }
+    if (aiDictationUrl != null) {
+      props.setProperty(prefix + AI_DICTATION_URL_KEY, aiDictationUrl);
+    }
+    if (aiDictationModel != null) {
+      props.setProperty(prefix + AI_DICTATION_MODEL_KEY, aiDictationModel);
+    }
+    if (aiDictationApiKey != null) {
+      props.setProperty(prefix + AI_DICTATION_APIKEY_KEY, aiDictationApiKey);
+    }
+    if (useAiDictationSupport != DEFAULT_USE_AI_DICTATION_SUPPORT) {
+      props.setProperty(prefix + AI_USE_AI_DICTATION_SUPPORT_KEY, Boolean.toString(useAiDictationSupport));
+    }
+    if (aiDictationSilenceLevel != DEFAULT_AI_DICTATION_SILENCE_LEVEL) {
+      props.setProperty(prefix + AI_DICTATION_SILENCE_LEVEL_KEY, Integer.toString(aiDictationSilenceLevel));
+    }
+    if (aiDictationPauseMs != DEFAULT_AI_DICTATION_PAUSE_MS) {
+      props.setProperty(prefix + AI_DICTATION_PAUSE_MS_KEY, Integer.toString(aiDictationPauseMs));
+    }
+    if (aiDictationMinVoicedMs != DEFAULT_AI_DICTATION_MIN_VOICED_MS) {
+      props.setProperty(prefix + AI_DICTATION_MIN_VOICED_MS_KEY, Integer.toString(aiDictationMinVoicedMs));
+    }
+    if (aiDictationMaxChunkSec != DEFAULT_AI_DICTATION_MAX_CHUNK_SEC) {
+      props.setProperty(prefix + AI_DICTATION_MAX_CHUNK_SEC_KEY, Integer.toString(aiDictationMaxChunkSec));
+    }
+    if (aiDictationUsePrompt != DEFAULT_AI_DICTATION_USE_PROMPT) {
+      props.setProperty(prefix + AI_DICTATION_USE_PROMPT_KEY, Boolean.toString(aiDictationUsePrompt));
     }
     if (fontName != null) {
       props.setProperty(prefix + FONT_NAME_KEY, fontName);

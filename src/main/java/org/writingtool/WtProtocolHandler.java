@@ -106,6 +106,7 @@ public class WtProtocolHandler extends WeakBase implements XDispatchProvider, XD
   public static final String WT_AI_GENERAL = "aiGeneralCommand";
   public static final String WT_AI_REPLACE_WORD = "aiReplaceWord_";
   public static final String WT_AI_SUMMARY = "aiSummary";
+  public static final String WT_AI_DICTATION = "aiDictation";
   
   public static final String WT_IGNORE_ONCE_COMMAND = WT_PROTOCOL + WT_IGNORE_ONCE;
   public static final String WT_IGNORE_ALL_COMMAND = WT_PROTOCOL + WT_IGNORE_ALL;
@@ -147,6 +148,7 @@ public class WtProtocolHandler extends WeakBase implements XDispatchProvider, XD
   public static final String WT_AI_GENERAL_COMMAND = WT_PROTOCOL + WT_AI_GENERAL;
   public static final String WT_AI_REPLACE_WORD_COMMAND = WT_PROTOCOL + WT_AI_REPLACE_WORD;
   public static final String WT_AI_SUMMARY_COMMAND = WT_PROTOCOL + WT_AI_SUMMARY;
+  public static final String WT_AI_DICTATION_COMMAND = WT_PROTOCOL + WT_AI_DICTATION;
   
   private static final String[] serviceNames = { "com.sun.star.frame.ProtocolHandler" };
   
@@ -191,7 +193,7 @@ public class WtProtocolHandler extends WeakBase implements XDispatchProvider, XD
             || path.equals(WT_PROFILES) || path.equals(WT_ACTIVATE_RULES)
             || path.equals(WT_AI_GENERAL) || path.equals(WT_AI_BETTER_STYLE) || path.equals(WT_AI_REFORMULATE_TEXT) 
             || path.equals(WT_AI_EXPAND_TEXT) || path.equals(WT_AI_SYNONYMS_OF_WORD) || path.equals(WT_AI_SUMMARY) 
-            || path.equals(WT_AI_TRANSLATE_TEXT) || path.equals(WT_AI_TEXT_TO_SPEECH)
+            || path.equals(WT_AI_TRANSLATE_TEXT) || path.equals(WT_AI_TEXT_TO_SPEECH) || path.equals(WT_AI_DICTATION)
             ) {
           List<XStatusListener> xListeners;
           if (xListenersMap.containsKey(path)) {
@@ -404,6 +406,8 @@ public class WtProtocolHandler extends WeakBase implements XDispatchProvider, XD
     changeStateOfButton(url, conf.useAiSupport(), false);
     url = WtOfficeTools.createUrl(xContext, WT_AI_TEXT_TO_SPEECH_COMMAND);
     changeStateOfButton(url, conf.useAiTtsSupport(), false);
+    url = WtOfficeTools.createUrl(xContext, WT_AI_DICTATION_COMMAND);
+    changeStateOfButton(url, conf.useAiSupport(), WtDocumentsHandler.dictationIsRunning());  // TODO: change to conf.useAiDictationSupport() when implemented
     if (hideAiToolbar && anyAiSupport != isAnyAiSupport) {
       XLayoutManager layoutManager = WtOfficeTools.getLayoutManager(xContext);
       if (layoutManager != null) {
