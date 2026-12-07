@@ -1137,8 +1137,7 @@ public class WtAiRemote {
       config.setUseAiSupport(false);
       for (WtSingleDocument document : documents.getDocuments()) {
         if (document.getSidebarContent() != null) {
-          document.getSidebarContent().setAiSupport(config.useAiSupport(), 
-              config.useAiSupport() || config.useAiImgSupport() || config.useAiTtsSupport());
+          document.getSidebarContent().setAiSupport();
         }
       }
       if (documents.getAiCheckQueue() != null) {
@@ -1157,8 +1156,7 @@ public class WtAiRemote {
     if (!testMode) {
       config.setUseAiImgSupport(false);
       for (WtSingleDocument document : documents.getDocuments()) {
-        document.getSidebarContent().setAiSupport(config.useAiSupport(), 
-            config.useAiSupport() || config.useAiImgSupport() || config.useAiTtsSupport());
+        document.getSidebarContent().setAiSupport();
       }
       WtMessageHandler.showMessage(messages.getString("aiMessageServerConnectionError"), parent);
     }
@@ -1172,8 +1170,7 @@ public class WtAiRemote {
     if (!testMode) {
       config.setUseAiTtsSupport(false);
       for (WtSingleDocument document : documents.getDocuments()) {
-        document.getSidebarContent().setAiSupport(config.useAiSupport(), 
-            config.useAiSupport() || config.useAiImgSupport() || config.useAiTtsSupport());
+        document.getSidebarContent().setAiSupport();
       }
       WtMessageHandler.showMessage(messages.getString("aiMessageServerConnectionError"), parent);
     }

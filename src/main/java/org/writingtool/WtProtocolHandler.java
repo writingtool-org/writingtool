@@ -407,7 +407,7 @@ public class WtProtocolHandler extends WeakBase implements XDispatchProvider, XD
     url = WtOfficeTools.createUrl(xContext, WT_AI_TEXT_TO_SPEECH_COMMAND);
     changeStateOfButton(url, conf.useAiTtsSupport(), false);
     url = WtOfficeTools.createUrl(xContext, WT_AI_DICTATION_COMMAND);
-    changeStateOfButton(url, conf.useAiSupport(), WtDocumentsHandler.dictationIsRunning());  // TODO: change to conf.useAiDictationSupport() when implemented
+    changeStateOfButton(url, conf.useAiDictationSupport(), WtDocumentsHandler.dictationIsRunning());
     if (hideAiToolbar && anyAiSupport != isAnyAiSupport) {
       XLayoutManager layoutManager = WtOfficeTools.getLayoutManager(xContext);
       if (layoutManager != null) {

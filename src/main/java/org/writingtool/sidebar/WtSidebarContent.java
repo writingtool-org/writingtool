@@ -31,6 +31,8 @@ import java.util.TreeMap;
 
 import com.sun.star.accessibility.XAccessible;
 import com.sun.star.awt.ActionEvent;
+import com.sun.star.awt.FontDescriptor;
+import com.sun.star.awt.FontWeight;
 import com.sun.star.awt.ImagePosition;
 import com.sun.star.awt.ItemEvent;
 import com.sun.star.awt.PosSize;
@@ -181,6 +183,7 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
   private XWindow buttonAiDictationWindow;      //  the window of button for AI Dictation
   private XWindow cacheAiStatusWindow;          //  the window of AI cache status
   private XWindow queueAiStatusWindow;          //  the window of AI queue status
+  private XWindow aiRecordWindow;               //  the window of AI record status
   private XMultiComponentFactory xMCF;          //  The component factory
   private XControlContainer controlContainer;   //  The container of the controls
   private XTextComponent paragraphBox;          //  Text component of box to show paragraph text
@@ -203,6 +206,7 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
   
   boolean isAnyAiSupport = false;
   boolean isAiSupport = false;
+  boolean isAiDictationSupport = false;
   
   public WtSidebarContent(XComponentContext context, XWindow parentWindow) {
     xContext = context;
@@ -292,7 +296,8 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
       
       WtConfiguration conf = documents.getConfiguration();
       isAiSupport = conf.useAiSupport();
-      isAnyAiSupport = conf.useAiSupport() || conf.useAiImgSupport() || conf.useAiTtsSupport();
+      isAnyAiSupport = conf.useAiSupport() || conf.useAiImgSupport() || conf.useAiTtsSupport() || conf.useAiDictationSupport();
+      isAiDictationSupport = conf.useAiDictationSupport();
 
       // Add second row button container
       xButtonContainer = createControlContainer(xMCF, context, 
@@ -329,7 +334,7 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
       
       num = 0;
       buttonAiGeneralWindow = addButtonToContainer(num, WtProtocolHandler.WT_AI_GENERAL, "WTAiGeneralSmall.png", "loMenuAiGeneralCommand", buttonContainer);
-      buttonAiGeneralWindow.setEnable(isAiSupport || documents.getConfiguration().useAiImgSupport());
+      buttonAiGeneralWindow.setEnable(isAiSupport || conf.useAiImgSupport());
       num++;
       buttonAiSynonymsOfWord = addButtonToContainer(num, WtProtocolHandler.WT_AI_SYNONYMS_OF_WORD, "WTAiWordSynonymsSmall.png", "loMenuAiSynnomsOfWordCommand", buttonContainer);
       buttonAiSynonymsOfWord.setEnable(isAiSupport);
@@ -341,11 +346,11 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
       buttonAiTranslateTextWindow.setEnable(isAiSupport);
       num++;
       buttonAiTextToSpeechWindow = addButtonToContainer(num, WtProtocolHandler.WT_AI_TEXT_TO_SPEECH, "WTAiTextToSpeechSmall.png", "loMenuAiTextToSpeechCommand", buttonContainer);
-      buttonAiTextToSpeechWindow.setEnable(documents.getConfiguration().useAiTtsSupport());
+      buttonAiTextToSpeechWindow.setEnable(conf.useAiTtsSupport());
       num++;
       buttonAiDictationWindow = addButtonToContainer(num, WtProtocolHandler.WT_AI_DICTATION, "WTAiSpeechToTextSmall.png", "loMenuAiDictationCommand",
           buttonContainer, true, false);
-      buttonAiDictationWindow.setEnable(true);    // TODO: enable only if dictation is supported
+      buttonAiDictationWindow.setEnable(isAiDictationSupport);
       
       // Add Label
       props.put("FontStyleName", "Bold");
@@ -493,6 +498,22 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
       cacheAiStatusWindow.setVisible(isAiSupport);
       queueAiStatusWindow = UnoRuntime.queryInterface(XWindow.class, xCacheSizeLabel.get(WtOfficeTools.CACHE_AI + 2));
       queueAiStatusWindow.setVisible(isAiSupport);
+      // Record status
+      props = new TreeMap<>();
+      props.put("TextColor", Color.WHITE.getRGB() & ~0xFF000000);
+      props.put("BackgroundColor", Color.RED.getRGB() & ~0xFF000000);
+      props.put("Align", (short) 1);  // center
+      XControl aiRecord = createLabel(xMCF, context, "Rec",
+          new Rectangle(BUTTON_MARGIN_LEFT + (WtOfficeTools.NUMBER_CACHE + 2) * (CACHE_STATUS_BETWEEN + CACHE_STATUS_WIDTH), 
+              CACHE_STATUS_TOP, 4 * CACHE_STATUS_WIDTH, LABEL_HEIGHT), props);
+      statusContainer.addControl("aiRecord", aiRecord);
+      XPropertySet prps = UnoRuntime.queryInterface(XPropertySet.class, aiRecord.getModel());
+      FontDescriptor fd = UnoRuntime.queryInterface(FontDescriptor.class, prps.getPropertyValue("FontDescriptor"));
+      fd.Weight = FontWeight.BOLD;
+      prps.setPropertyValue("FontDescriptor", fd);
+      aiRecordWindow = UnoRuntime.queryInterface(XWindow.class, aiRecord);
+      aiRecordWindow.setVisible(WtDocumentsHandler.dictationIsRunning());
+      
       setTextToBox();
 //      setCacheStatusColorInactive();
     } catch (Throwable t) {
@@ -511,9 +532,11 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
   /**
    * set AI support
    */
-  public void setAiSupport(boolean isAiSupport, boolean isAnyAiSupport) throws Throwable {
-    this.isAiSupport = isAiSupport;
-    this.isAnyAiSupport = isAnyAiSupport;
+  public void setAiSupport() throws Throwable {
+    WtConfiguration config = documents.getConfiguration();
+    isAiSupport = config.useAiSupport();
+    isAnyAiSupport = config.useAiSupport() || config.useAiImgSupport() || config.useAiTtsSupport() || config.useAiDictationSupport();
+    isAiDictationSupport = config.useAiDictationSupport();
     resizeContainer();
   }
   
@@ -995,17 +1018,19 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
     int paraBoxY = CONTAINER_TOP + (isAnyAiSupport ? (BUTTON_CONTAINER_HEIGHT + BUTTON_MARGIN_BETWEEN) : 0);
     int paraBoxWidth = rect.Width - CONTAINER_MARGIN_LEFT - CONTAINER_MARGIN_RIGHT;
     int paraBoxHeight = containerHeight;
+    WtConfiguration conf = documents.getConfiguration();
     paragraphBoxWindow.setPosSize(paraBoxX, paraBoxY, paraBoxWidth, paraBoxHeight, PosSize.POSSIZE);
     buttonAutoOnWindow.setVisible(documents.isBackgroundCheckOff());
     buttonAutoOffWindow.setVisible(!documents.isBackgroundCheckOff());
     buttonStatAnWindow.setEnable(hasStatAn());
-    buttonAiGeneralWindow.setEnable(isAiSupport || documents.getConfiguration().useAiImgSupport());
+    buttonAiGeneralWindow.setEnable(isAiSupport || conf.useAiImgSupport());
     buttonAiSynonymsOfWord.setEnable(isAiSupport);
     buttonAiSummary.setEnable(isAiSupport);
     buttonAiTranslateTextWindow.setEnable(isAiSupport);
-    buttonAiTextToSpeechWindow.setEnable(documents.getConfiguration().useAiTtsSupport());
-    buttonAiDictationWindow.setEnable(true);    // TODO: enable only if dictation is supported
+    buttonAiTextToSpeechWindow.setEnable(conf.useAiTtsSupport());
+    buttonAiDictationWindow.setEnable(isAiDictationSupport);
     toggleButtonState(buttonAiDictationWindow, WtDocumentsHandler.dictationIsRunning());
+    aiRecordWindow.setVisible(WtDocumentsHandler.dictationIsRunning());
     if (isAiSupport) {
       OverrideButtonTop = CONTAINER_TOP + 2 * containerHeight + 
           4 * CONTAINER_MARGIN_BETWEEN + LABEL_HEIGHT + 2 * BUTTON_CONTAINER_HEIGHT;

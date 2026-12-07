@@ -655,8 +655,7 @@ public class WtDocumentsHandler {
         sidebarContent.toggleBackgroundCheckButton();
         sidebarContent.resetActivateRulesBox();
         sidebarContent.resetProfileListBox();
-        sidebarContent.setAiSupport(config.useAiSupport(), config.useAiSupport() 
-          || config.useAiImgSupport() || config.useAiTtsSupport());
+        sidebarContent.setAiSupport();
       }
     }
   }
@@ -1848,6 +1847,7 @@ public class WtDocumentsHandler {
       aiDictation = null;
     }
     updateButtons();
+    updateSidebar();
   }
   
   public WtAiSummaryDialog getAiSummaryDialog() {
