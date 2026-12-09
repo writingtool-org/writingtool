@@ -79,6 +79,8 @@ import com.sun.star.lang.XMultiServiceFactory;
 import com.sun.star.linguistic2.SingleProofreadingError;
 import com.sun.star.linguistic2.XProofreadingIterator;
 import com.sun.star.linguistic2.XSearchableDictionaryList;
+import com.sun.star.task.XStatusIndicator;
+import com.sun.star.task.XStatusIndicatorFactory;
 import com.sun.star.text.XTextDocument;
 import com.sun.star.text.XTextViewCursor;
 import com.sun.star.text.XTextViewCursorSupplier;
@@ -717,6 +719,29 @@ public class WtOfficeTools {
     } catch (Throwable t) {
       WtMessageHandler.printException(t);     // all Exceptions thrown by UnoRuntime.queryInterface are caught
       return false;
+    }
+  }
+  
+  /**
+   * Get XStatusIndicator
+   */
+  public static XStatusIndicator getStatusIndicator(XComponentContext xContext) {
+    try {
+      if (xContext == null) {
+        return null;
+      }
+      XFrame frame = getCurrentFrame(xContext);
+      if (frame == null) {
+        return null;
+      }
+      XStatusIndicatorFactory factory = UnoRuntime.queryInterface(XStatusIndicatorFactory.class, frame);
+      if (factory == null) {
+        return null;
+      }
+      return factory.createStatusIndicator();
+    } catch (Throwable t) {
+      WtMessageHandler.printException(t);     // all Exceptions thrown by UnoRuntime.queryInterface are caught
+      return null;                            // Return null as method failed
     }
   }
   

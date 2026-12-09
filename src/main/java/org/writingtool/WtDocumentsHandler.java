@@ -2528,7 +2528,7 @@ public class WtDocumentsHandler {
         runAiTextToSpeech();
       } else if (WtProtocolHandler.WT_AI_SUMMARY.equals(sEvent)) {
         runAiSummaryDialog();
-      } else if (WtProtocolHandler.WT_AI_DICTATION.equals(sEvent)) {
+      } else if (WtProtocolHandler.WT_AI_DICTATION.equals(sEvent) || WtProtocolHandler.WT_AI_RECORD.equals(sEvent)) {
 //        WtMessageHandler.showMessage("WtDocumentHandler: trigger: AI Dictation triggered");
         runAiDictation();
       } else if (WtProtocolHandler.WT_REMOTE_HINT.equals(sEvent)) {

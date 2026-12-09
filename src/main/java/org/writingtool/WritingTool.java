@@ -203,6 +203,8 @@ public class WritingTool extends WeakBase implements
       xFactory = new WtSingletonFactory(WtSingletonFactory.serviceType.Sidebar);
     } else if (sImplName.equals(WtProtocolHandler.class.getName())) {
       return Factory.createComponentFactory(WtProtocolHandler.class, WtProtocolHandler.getServiceNames());
+    } else if (sImplName.equals(WtStatusTextController.class.getName())) {
+      return Factory.createComponentFactory(WtStatusTextController.class, WtStatusTextController.getServiceNames());
     }
     return xFactory;
   }
@@ -218,6 +220,7 @@ public class WritingTool extends WeakBase implements
       ret = ret && Factory.writeRegistryServiceInfo(WtSpellChecker.class.getName(), WtSpellChecker.getServiceNames(), regKey);
       ret = ret && Factory.writeRegistryServiceInfo(WtSidebarFactory.class.getName(), WtSidebarFactory.getServiceNames(), regKey);
       ret = ret && Factory.writeRegistryServiceInfo(WtProtocolHandler.class.getName(), WtProtocolHandler.getServiceNames(), regKey);
+      ret = ret && Factory.writeRegistryServiceInfo(WtStatusTextController.class.getName(), WtStatusTextController.getServiceNames(), regKey);
     } catch (java.lang.Exception e) {
       System.err.println(e);
     }

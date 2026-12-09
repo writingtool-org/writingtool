@@ -41,11 +41,21 @@ import javax.sound.sampled.TargetDataLine;
 import org.json.JSONObject;
 import org.writingtool.WritingTool;
 import org.writingtool.WtDocumentsHandler;
+import org.writingtool.WtProtocolHandler;
 import org.writingtool.WtSingleDocument;
 import org.writingtool.config.WtConfiguration;
 import org.writingtool.tools.WtMessageHandler;
 import org.writingtool.tools.WtOfficeGraphicTools;
 import org.writingtool.tools.WtOfficeTools.DocumentType;
+
+import com.sun.star.beans.PropertyState;
+import com.sun.star.beans.PropertyValue;
+import com.sun.star.container.XIndexContainer;
+import com.sun.star.ui.ItemStyle;
+import com.sun.star.ui.XModuleUIConfigurationManagerSupplier;
+import com.sun.star.ui.XUIConfigurationManager;
+import com.sun.star.uno.UnoRuntime;
+import com.sun.star.uno.XComponentContext;
 
 /**
  * Records speech from the microphone (until stop is called), sends it to
@@ -73,6 +83,7 @@ public class WtAiDictation {
   private static final int BYTES_PER_SEC = 32000;
   private static final int BLOCK_BYTES = 4096;               // = 128 ms
   private static final int BLOCK_MS = BLOCK_BYTES * 1000 / BYTES_PER_SEC;
+  private static final int N_STATUSBAR_ITEM = 5;
 
   private final HttpClient http = HttpClient.newHttpClient();
 
@@ -109,28 +120,40 @@ public class WtAiDictation {
     if (running) {
         return;
     }
-    WtMessageHandler.printToLogFile("WtAiDictation: start: " + endpoint + ", model: " + model + ", language: " + language +
-            ", usePrompt: " + usePrompt + ", silenceLevel: " + silenceLevel + ", pauseMs: " + pauseMs +
-            ", minVoicedMs: " + minVoicedMs + ", maxChunkSec: " + maxChunkSec);
-    DataLine.Info info = new DataLine.Info(TargetDataLine.class, FORMAT);
-    if (!AudioSystem.isLineSupported(info)) {
-        throw new LineUnavailableException("Kein Mikrofon mit 16 kHz / 16 Bit / mono verfügbar");
+    try {
+      setRecordItem();
+//      WtMessageHandler.printToLogFile("WtAiDictation: start: " + endpoint + ", model: " + model + ", language: " + language +
+//              ", usePrompt: " + usePrompt + ", silenceLevel: " + silenceLevel + ", pauseMs: " + pauseMs +
+//              ", minVoicedMs: " + minVoicedMs + ", maxChunkSec: " + maxChunkSec);
+      DataLine.Info info = new DataLine.Info(TargetDataLine.class, FORMAT);
+      if (!AudioSystem.isLineSupported(info)) {
+          throw new LineUnavailableException("Kein Mikrofon mit 16 kHz / 16 Bit / mono verfügbar");
+      }
+      TargetDataLine line = (TargetDataLine) AudioSystem.getLine(info);
+      line.open(FORMAT);
+      line.start();
+  
+      lastText = "";
+      ExecutorService worker = Executors.newSingleThreadExecutor();   // hält die Reihenfolge
+      running = true;
+      new Thread(() -> recordLoop(line, worker), "dictation-recorder").start();
+    } catch (Throwable e) {
+      WtMessageHandler.showError(e);
+      stop();
     }
-    TargetDataLine line = (TargetDataLine) AudioSystem.getLine(info);
-    line.open(FORMAT);
-    line.start();
-
-    lastText = "";
-    ExecutorService worker = Executors.newSingleThreadExecutor();   // hält die Reihenfolge
-    running = true;
-    new Thread(() -> recordLoop(line, worker), "dictation-recorder").start();
   }
+
 
   /** Stops the record and writes the recognized text to the document
    * 
    */
   public synchronized void stop() {
-    running = false;
+    try {
+      running = false;
+      removeRecordItem();
+    } catch (Throwable e) {
+      WtMessageHandler.showError(e);
+    }
   }
   
   public String test() throws Throwable {
@@ -301,6 +324,39 @@ public class WtAiDictation {
     } else {
       WtOfficeGraphicTools.insertDrawText(text, 256, 128, currentDocument.getXComponent());
     }
+  }
+  
+  private void setRecordItem() throws Throwable {
+    XComponentContext xContext = WritingTool.getDocumentsHandler().getContext();
+    XModuleUIConfigurationManagerSupplier supplier = UnoRuntime.queryInterface(XModuleUIConfigurationManagerSupplier.class, 
+        xContext.getServiceManager().createInstanceWithContext("com.sun.star.ui.ModuleUIConfigurationManagerSupplier", xContext));
+    XUIConfigurationManager cfg = supplier.getUIConfigurationManager("com.sun.star.text.TextDocument");
+
+    XIndexContainer items = UnoRuntime.queryInterface(XIndexContainer.class, cfg.getSettings("private:resource/statusbar/statusbar", true));
+    
+    short style = ItemStyle.OWNER_DRAW | ItemStyle.ALIGN_CENTER;
+
+    PropertyValue[] item = new PropertyValue[] {
+        new PropertyValue("CommandURL", 0, WtProtocolHandler.WT_AI_RECORD_COMMAND, PropertyState.DIRECT_VALUE),
+        new PropertyValue("Style", 0, 0, PropertyState.DIRECT_VALUE),
+        new PropertyValue("Width", 0, (short) 150, PropertyState.DIRECT_VALUE),
+//        new PropertyValue("Width", 0, ItemStyle.AUTO_SIZE, PropertyState.DIRECT_VALUE),
+        new PropertyValue("Visible", 0, true, PropertyState.DIRECT_VALUE),
+        new PropertyValue("Style", 0, style, PropertyState.DIRECT_VALUE)
+    };
+    items.insertByIndex(N_STATUSBAR_ITEM, item);
+    cfg.replaceSettings("private:resource/statusbar/statusbar", items);
+  }
+  
+  private void removeRecordItem() throws Throwable {
+    XComponentContext xContext = WritingTool.getDocumentsHandler().getContext();
+    XModuleUIConfigurationManagerSupplier supplier = UnoRuntime.queryInterface(XModuleUIConfigurationManagerSupplier.class, 
+        xContext.getServiceManager().createInstanceWithContext("com.sun.star.ui.ModuleUIConfigurationManagerSupplier", xContext));
+    XUIConfigurationManager cfg = supplier.getUIConfigurationManager("com.sun.star.text.TextDocument");
+
+    XIndexContainer items = UnoRuntime.queryInterface(XIndexContainer.class, cfg.getSettings("private:resource/statusbar/statusbar", true));
+    items.removeByIndex(N_STATUSBAR_ITEM);
+    cfg.replaceSettings("private:resource/statusbar/statusbar", items);
   }
 
 }

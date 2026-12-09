@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<oor:component-data xmlns:oor="http://openoffice.org/2001/registry"
+                    xmlns:xs="http://www.w3.org/2001/XMLSchema"
+                    oor:name="Controller"
+                    oor:package="org.openoffice.Office.UI">
+  <node oor:name="Registered">
+    <node oor:name="StatusBar">
+      <node oor:name="org.writingtool.StatusBarController" oor:op="replace">
+        <prop oor:name="Command" oor:type="xs:string">
+          <value>org.writingtool.WritingTool:aiRecord</value>
+        </prop>
+	    <prop oor:name="Module">
+          <value></value>
+        </prop>
+        <prop oor:name="Controller" oor:type="xs:string">
+          <value>org.writingtool.WtStatusTextController</value>
+        </prop>
+      </node>
+    </node>
+  </node>
+</oor:component-data>

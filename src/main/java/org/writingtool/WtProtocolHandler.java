@@ -107,6 +107,7 @@ public class WtProtocolHandler extends WeakBase implements XDispatchProvider, XD
   public static final String WT_AI_REPLACE_WORD = "aiReplaceWord_";
   public static final String WT_AI_SUMMARY = "aiSummary";
   public static final String WT_AI_DICTATION = "aiDictation";
+  public static final String WT_AI_RECORD = "aiRecord";
   
   public static final String WT_IGNORE_ONCE_COMMAND = WT_PROTOCOL + WT_IGNORE_ONCE;
   public static final String WT_IGNORE_ALL_COMMAND = WT_PROTOCOL + WT_IGNORE_ALL;
@@ -149,6 +150,7 @@ public class WtProtocolHandler extends WeakBase implements XDispatchProvider, XD
   public static final String WT_AI_REPLACE_WORD_COMMAND = WT_PROTOCOL + WT_AI_REPLACE_WORD;
   public static final String WT_AI_SUMMARY_COMMAND = WT_PROTOCOL + WT_AI_SUMMARY;
   public static final String WT_AI_DICTATION_COMMAND = WT_PROTOCOL + WT_AI_DICTATION;
+  public static final String WT_AI_RECORD_COMMAND = WT_PROTOCOL + WT_AI_RECORD;
   
   private static final String[] serviceNames = { "com.sun.star.frame.ProtocolHandler" };
   
@@ -194,6 +196,7 @@ public class WtProtocolHandler extends WeakBase implements XDispatchProvider, XD
             || path.equals(WT_AI_GENERAL) || path.equals(WT_AI_BETTER_STYLE) || path.equals(WT_AI_REFORMULATE_TEXT) 
             || path.equals(WT_AI_EXPAND_TEXT) || path.equals(WT_AI_SYNONYMS_OF_WORD) || path.equals(WT_AI_SUMMARY) 
             || path.equals(WT_AI_TRANSLATE_TEXT) || path.equals(WT_AI_TEXT_TO_SPEECH) || path.equals(WT_AI_DICTATION)
+            || path.equals(WT_AI_RECORD)
             ) {
           List<XStatusListener> xListeners;
           if (xListenersMap.containsKey(path)) {
@@ -341,7 +344,7 @@ public class WtProtocolHandler extends WeakBase implements XDispatchProvider, XD
 
   public static String[] getServiceNames() {
     return serviceNames;
-}
+  }
 
   @Override
   public boolean supportsService(String service) {
@@ -389,7 +392,7 @@ public class WtProtocolHandler extends WeakBase implements XDispatchProvider, XD
       changeStateOfButton(url, true, false);
       changeListOfButton(url);
     }
-    boolean anyAiSupport = conf.useAiSupport() || conf.useAiImgSupport() || conf.useAiTtsSupport();
+    boolean anyAiSupport = conf.useAiSupport() || conf.useAiImgSupport() || conf.useAiTtsSupport() || conf.useAiDictationSupport();
     url = WtOfficeTools.createUrl(xContext, WT_AI_GENERAL_COMMAND);
     changeStateOfButton(url, conf.useAiSupport() || conf.useAiImgSupport(), false);
     url = WtOfficeTools.createUrl(xContext, WT_AI_BETTER_STYLE_COMMAND);
@@ -408,6 +411,8 @@ public class WtProtocolHandler extends WeakBase implements XDispatchProvider, XD
     changeStateOfButton(url, conf.useAiTtsSupport(), false);
     url = WtOfficeTools.createUrl(xContext, WT_AI_DICTATION_COMMAND);
     changeStateOfButton(url, conf.useAiDictationSupport(), WtDocumentsHandler.dictationIsRunning());
+    url = WtOfficeTools.createUrl(xContext, WT_AI_RECORD_COMMAND);
+    changeStateOfButton(url, conf.useAiDictationSupport(), "Record...");
     if (hideAiToolbar && anyAiSupport != isAnyAiSupport) {
       XLayoutManager layoutManager = WtOfficeTools.getLayoutManager(xContext);
       if (layoutManager != null) {
@@ -425,6 +430,12 @@ public class WtProtocolHandler extends WeakBase implements XDispatchProvider, XD
   }
   
   private void changeStateOfButton(URL url, boolean enabled, boolean state) throws Throwable {
+    changeStateOfButton(url, enabled, state, null);
+  }
+  private void changeStateOfButton(URL url, boolean enabled, String name) throws Throwable {
+    changeStateOfButton(url, enabled, false, name);
+  }
+  private void changeStateOfButton(URL url, boolean enabled, boolean state, String name) throws Throwable {
     try {
       String path = url.Path;
       if (debugMode) {
@@ -450,7 +461,11 @@ public class WtProtocolHandler extends WeakBase implements XDispatchProvider, XD
               FeatureStateEvent xEvent = new FeatureStateEvent();
               xEvent.FeatureURL = url;
               xEvent.IsEnabled = enabled;
-              xEvent.State = state;
+              if (name != null) {
+                xEvent.State = name;
+              } else {
+                xEvent.State = state;
+              }
               xStaLis.statusChanged(xEvent);
             }
           }
