@@ -88,7 +88,7 @@ public class WtConfiguration {
 
   static final RenewCache DEFAULT_RENEW_CACHE = RenewCache.NEW_VERSION;
 
-  static final boolean DEFAULT_SAVE_BUTTON_STATE = true;
+  static final boolean DEFAULT_SAVE_BUTTON_STATE = false;
   static final boolean DEFAULT_DO_RESET = false;
   static final boolean DEFAULT_MULTI_THREAD = false;
   static final boolean DEFAULT_NO_BACKGROUND_CHECK = false;
@@ -2543,13 +2543,13 @@ public class WtConfiguration {
     if (remoteApiKey != null) {
       props.setProperty(prefix + REMOTE_APIKEY_KEY, remoteApiKey);
     }
-    if (aiUrl != null) {
+    if (!aiUrl.equals(DEFAULT_AI_URL)) {
       props.setProperty(prefix + AI_URL_KEY, aiUrl);
     }
-    if (aiModel != null) {
+    if (!aiModel.equals(DEFAULT_AI_MODEL)) {
       props.setProperty(prefix + AI_MODEL_KEY, aiModel);
     }
-    if (aiApiKey != null) {
+    if (!aiApiKey.equals(DEFAULT_AI_APIKEY)) {
       props.setProperty(prefix + AI_APIKEY_KEY, aiApiKey);
     }
     if (useAiSupport != DEFAULT_USE_AI_SUPPORT) {
@@ -2564,37 +2564,37 @@ public class WtConfiguration {
     if (this.aiShowStylisticChanges != DEFAULT_AI_SHOW_STYLISTIC_CHANGES) {
       props.setProperty(prefix + AI_SHOW_STYLISTIC_CHANGES_KEY, Integer.toString(aiShowStylisticChanges));
     }
-    if (aiImgUrl != null) {
+    if (!aiImgUrl.equals(DEFAULT_AI_IMG_URL)) {
       props.setProperty(prefix + AI_IMG_URL_KEY, aiImgUrl);
     }
-    if (aiImgModel != null) {
+    if (!aiImgModel.equals(DEFAULT_AI_IMG_MODEL)) {
       props.setProperty(prefix + AI_IMG_MODEL_KEY, aiImgModel);
     }
-    if (aiImgApiKey != null) {
+    if (!aiImgApiKey.equals(DEFAULT_AI_IMG_APIKEY)) {
       props.setProperty(prefix + AI_IMG_APIKEY_KEY, aiImgApiKey);
     }
     if (useAiImgSupport != DEFAULT_USE_AI_IMG_SUPPORT) {
       props.setProperty(prefix + AI_USE_AI_IMG_SUPPORT_KEY, Boolean.toString(useAiImgSupport));
     }
-    if (aiTtsUrl != null) {
+    if (!aiTtsUrl.equals(DEFAULT_AI_TTS_URL)) {
       props.setProperty(prefix + AI_TTS_URL_KEY, aiTtsUrl);
     }
-    if (aiTtsModel != null) {
+    if (!aiTtsModel.equals(DEFAULT_AI_TTS_MODEL)) {
       props.setProperty(prefix + AI_TTS_MODEL_KEY, aiTtsModel);
     }
-    if (aiTtsApiKey != null) {
+    if (!aiTtsApiKey.equals(DEFAULT_AI_TTS_APIKEY)) {
       props.setProperty(prefix + AI_TTS_APIKEY_KEY, aiTtsApiKey);
     }
     if (useAiTtsSupport != DEFAULT_USE_AI_TTS_SUPPORT) {
       props.setProperty(prefix + AI_USE_AI_TTS_SUPPORT_KEY, Boolean.toString(useAiTtsSupport));
     }
-    if (aiDictationUrl != null) {
+    if (!aiDictationUrl.equals(DEFAULT_AI_DICTATION_URL)) {
       props.setProperty(prefix + AI_DICTATION_URL_KEY, aiDictationUrl);
     }
-    if (aiDictationModel != null) {
+    if (!aiDictationModel.equals(DEFAULT_AI_DICTATION_MODEL)) {
       props.setProperty(prefix + AI_DICTATION_MODEL_KEY, aiDictationModel);
     }
-    if (aiDictationApiKey != null) {
+    if (aiDictationApiKey.equals(DEFAULT_AI_DICTATION_APIKEY)) {
       props.setProperty(prefix + AI_DICTATION_APIKEY_KEY, aiDictationApiKey);
     }
     if (useAiDictationSupport != DEFAULT_USE_AI_DICTATION_SUPPORT) {

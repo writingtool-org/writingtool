@@ -53,7 +53,7 @@ import com.sun.star.uno.XComponentContext;
 import com.sun.star.util.URL;
 
 /**
- * Class to handle the WritingTool toobar
+ * Class to handle the WritingTool toolbar
  * @since 26.4
  * @author Fred Kruse
  */
