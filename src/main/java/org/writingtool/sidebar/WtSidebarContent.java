@@ -204,9 +204,10 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
   private Map<String, String> deactivatedRulesMap = null;
   private String[] rulesList;
   
-  boolean isAnyAiSupport = false;
-  boolean isAiSupport = false;
-  boolean isAiDictationSupport = false;
+  private boolean isAnyAiSupport = false;
+  private boolean isAiSupport = false;
+  private boolean isAiDictationSupport = false;
+  private boolean runSetText = false;
   
   public WtSidebarContent(XComponentContext context, XWindow parentWindow) {
     xContext = context;
@@ -562,7 +563,12 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
   }
 
   public void setCursorTextToBox(boolean force) {
+    if(runSetText) {
+      return;
+    }
+    runSetText = true;
     try {
+//      WtOfficeTools.waitForLO();
 //      WtMessageHandler.printToLogFile("WtSidebarContent: setCursorTextToBox: force: " + force);
       XComponent xComponent = WtOfficeTools.getCurrentComponent(xContext);
       WtViewCursorTools vCursor = new WtViewCursorTools(xComponent);
@@ -620,6 +626,8 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
       }
     } catch (Throwable e1) {
       WtMessageHandler.showError(e1);
+    } finally {
+      runSetText = false;
     }
   }
   
@@ -1185,18 +1193,22 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
       isSuggestion = true;
     }
     if(pErrors != null) {
+      WtProofreadingError[] tmpErrors = new WtProofreadingError[pErrors.length];
       for (int i = pErrors.length - 1; i >= 0; i--) {
         WtProofreadingError error = pErrors[i];
         String sEnd = error.nErrorStart + error.nErrorLength > sPara.length() - 2 ? "" : sPara.substring(error.nErrorStart + error.nErrorLength);
         if (error.nErrorStart <= sPara.length() && error.aSuggestions.length > 0) {
           sPara = sPara.substring(0, error.nErrorStart) + error.aSuggestions[0] + sEnd;
         }
+        tmpErrors[i] = new WtProofreadingError();
+        tmpErrors[i].nErrorStart = error.nErrorStart;
+        tmpErrors[i].nErrorLength = error.aSuggestions[0].length();
       }
       int[] footnotePos = docCache.getTextParagraphFootnotes(tPara);
       List<Integer> deletedChars = docCache.getTextParagraphDeletedCharacters(tPara);
       sPara = WtSingleCheck.removeFootnotes(sPara, footnotePos, deletedChars, nFPara, docCache.getHiddenCharactersMap());
       if (!isSuggestion && pErrors.length > 0) {
-        String formatedText = formatText(sPara, pErrors);
+        String formatedText = formatText(sPara, tmpErrors);
         if (formatedText != null) {
           return formatedText;
         }
