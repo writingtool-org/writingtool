@@ -902,15 +902,18 @@ public class WtCacheIO implements Serializable {
   }
 
   public class SpellCache implements Serializable {
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 2L;
     private final Map<String, List<String>> lastWrongWords = new HashMap<>();
     private final Map<String, List<String[]>> lastSuggestions = new HashMap<>();
     private String version = WtVersionInfo.ltVersion();
+    private String buildDate = WtVersionInfo.ltBuildDate();
     private int statVersion = 1;
     
-    private boolean putAll (SpellCache sc) throws Throwable {
+    private boolean putAll (SpellCache sc, RenewCache renewCache) throws Throwable {
       version = sc.version;
-      if (sc.statVersion != statVersion || !version.equals(WtVersionInfo.ltVersion())) {
+      if (renewCache != RenewCache.NEVER && 
+          (renewCache == RenewCache.ALWAYS || sc.statVersion != statVersion || !version.equals(WtVersionInfo.ltVersion())) ||
+          (renewCache == RenewCache.NEW_SNAPSHOT && !buildDate.equals(WtVersionInfo.ltBuildDate()))) {
         return false;
       }
       lastWrongWords.clear();
@@ -947,7 +950,7 @@ public class WtCacheIO implements Serializable {
       }
     }
     
-    public boolean read() {
+    public boolean read(RenewCache renewCache) {
       try {
         SpellCache sc;
         File cacheFilePath;
@@ -963,7 +966,7 @@ public class WtCacheIO implements Serializable {
             sc = (SpellCache) in.readObject();
           }
         }
-        boolean out = putAll(sc);
+        boolean out = putAll(sc, renewCache);
         WtMessageHandler.printToLogFile("Spell Cache read from: " + cacheFilePath.getAbsolutePath());
         if (out) {
           return true;

@@ -223,11 +223,11 @@ public class WtDocumentsHandler {
       configDir = WtOfficeTools.getWtConfigDir(xContext);
       WtMessageHandler.init(xContext, false);
       disabledRulesUI = new HashMap<>();
+      config = getLastConfiguration();
       if (WtVersionInfo.osArch == null || WtVersionInfo.osArch.equals("x86")
-          || !WtSpellChecker.runLTSpellChecker(xContext)) {
+          || !WtSpellChecker.runLTSpellChecker(config)) {
         noLtSpeller = true;
       }
-      config = getLastConfiguration();
       WtOfficeTools.setLogLevel(config.getlogLevel());
       debugMode = WtOfficeTools.DEBUG_MODE_MD;
       debugModeTm = WtOfficeTools.DEBUG_MODE_TM;

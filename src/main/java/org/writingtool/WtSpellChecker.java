@@ -82,6 +82,7 @@ public class WtSpellChecker extends WeakBase implements XServiceInfo,
   private static String last2 = new String();
   private static XComponentContext xContext = null;
   private static boolean noLtSpeller = false;
+  private static WtConfiguration config = null;
   
   public WtSpellChecker(XComponentContext xContxt) {
     if (xContext == null) {
@@ -90,13 +91,22 @@ public class WtSpellChecker extends WeakBase implements XServiceInfo,
         WtOfficeTools.renameOldLtFiles();     // This has to be deleted in later versions 
         WtMessageHandler.init(xContext, true);
         WtVersionInfo.init(xContext);
+        try {
+          config = new WtConfiguration(WtOfficeTools.getWtConfigDir(xContext), 
+              WtOfficeTools.CONFIG_FILE, null, true);
+        } catch (Throwable e) {
+          WtMessageHandler.printToSpellLogFile("Can't read configuration: LT spell checker not used!");
+        }
         if (WtVersionInfo.osArch == null || WtVersionInfo.osArch.equals("x86")
-            || !isEnoughHeap() || !runLTSpellChecker(xContext)) {
+            || !isEnoughHeap() || !runLTSpellChecker(config)) {
           noLtSpeller = true;
         } else {
-          WtCacheIO c = new WtCacheIO(); 
+          fixedLanguage = config.getDefaultLanguage();
+          WtOfficeTools.setLogLevel(config.getlogLevel());
+          DEBUG_MODE = WtOfficeTools.DEBUG_MODE_SP;
+          WtCacheIO c = new WtCacheIO();
           SpellCache sc = c.new SpellCache();
-          if (sc.read()) {
+          if (sc.read(config.renewCache())) {
             lastWrongWords.setFullStore(sc.getWrongWords(), sc.getSuggestions());
           }
         }
@@ -471,19 +481,11 @@ public class WtSpellChecker extends WeakBase implements XServiceInfo,
     return lastWrongWords.getLastSuggestions();
   }
   
-  public static boolean runLTSpellChecker(XComponentContext xContext) {
-    WtConfiguration confg;
-    try {
-      confg = new WtConfiguration(WtOfficeTools.getWtConfigDir(xContext), 
-          WtOfficeTools.CONFIG_FILE, null, true);
-      fixedLanguage = confg.getDefaultLanguage();
-      WtOfficeTools.setLogLevel(confg.getlogLevel());
-      DEBUG_MODE = WtOfficeTools.DEBUG_MODE_SP;
-      return confg.useLtSpellChecker();
-    } catch (Throwable e) {
-      WtMessageHandler.printToSpellLogFile("Can't read configuration: LT spell checker not used!");
+  public static boolean runLTSpellChecker(WtConfiguration confg) {
+    if( confg == null) {
+      return false;
     }
-    return false;
+    return confg.useLtSpellChecker();
   }
 
   public static boolean isEnoughHeap() throws Throwable {
