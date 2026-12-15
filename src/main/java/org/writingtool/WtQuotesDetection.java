@@ -21,6 +21,9 @@ package org.writingtool;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
 import java.util.regex.Pattern;
 
 import org.writingtool.tools.WtMessageHandler;
@@ -39,8 +42,9 @@ public class WtQuotesDetection {
   
   public static List<String> startSymbols = new ArrayList<>(Arrays.asList("“", "„", "»", "«", "\""));
   public static List<String> endSymbols   = new ArrayList<>(Arrays.asList("”", "“", "«", "»", "\""));
-//  private static final List<String> singleStartSymbols = Arrays.asList("‘", "‚", "›", "‹", "'");
-//  private static final List<String> singleEndSymbols   = Arrays.asList("’", "‘", "‹", "›", "'");
+  private static final List<String> singleStartSymbols = Arrays.asList("‘", "‚", "›", "‹", "'", "’");
+  private static final List<String> singleEndSymbols   = Arrays.asList("’", "‘’", "‹", "›", "'", "’");
+  private static final String apostrophSymbols = "‘’'";
   private static final Pattern PUNCTUATION = Pattern.compile("[\\p{Punct}…–—&&[^\"'_]]");
   private static final Pattern PUNCT_MARKS = Pattern.compile("[\\?\\.!,]");
   
@@ -376,7 +380,81 @@ public class WtQuotesDetection {
   public int getNumChanges() {
     return nChanges;
   }
+  
+//    handle single quotes
+  
+  enum Kind { APOSTROPHE, OPENING, CLOSING, AMBIGUOUS }
 
+  record Profile(Set<String> elisions) {
+    static Profile of(String l) {
+      return switch (l) {
+        case "de" -> new Profile(Set.of("n", "ne", "nen", "s"));
+        case "en" -> new Profile(Set.of("em", "tis", "twas", "til", "n"));
+        case "es" -> new Profile(Set.of("ta", "tá", "tamos", "toy", "taba"));
+        case "pt" -> new Profile(Set.of("tá", "tou", "tava", "bora"));
+        default -> new Profile(Set.of());
+      };
+    }
+  }
+
+  static Map<Integer, Kind> classify(String s, Profile p) {
+    Map<Integer, Kind> result = new TreeMap<>();
+    List<Integer> pending = new ArrayList<>();
+    boolean open = false;
+
+    for (int i = 0; i < s.length(); i++) {
+      char c = s.charAt(i);
+      if ("'‘’‚".indexOf(c) < 0) continue;
+      boolean left = wordChar(s, i - 1), right = wordChar(s, i + 1);
+
+      if (left && right) {
+          result.put(i, Kind.APOSTROPHE);
+      } else if (!left && right && p.open().indexOf(c) >= 0 && !isElision(s, i + 1, p)) {
+          resolve(s, pending, result);
+          result.put(i, Kind.OPENING);
+          open = true;
+      } else if (open && !right && p.close().indexOf(c) >= 0
+              && i > 0 && !Character.isWhitespace(s.charAt(i - 1))) {
+          pending.add(i);
+      } else {
+          result.put(i, Kind.APOSTROPHE);
+      }
+    }
+    resolve(s, pending, result);
+    return result;
+}
+  
+  static void resolve(String s, List<Integer> pending, Map<Integer, Kind> result) {
+    int close = -1;
+    for (int i : pending) {
+      if (".,;:!?…".indexOf(s.charAt(i - 1)) >= 0) {
+        close = i;
+      }
+    }
+    if (close < 0 && pending.size() == 1) {
+      close = pending.get(0);
+    }
+    for (int i : pending) {
+      result.put(i, close < 0 ? Kind.AMBIGUOUS : i == close ? Kind.CLOSING : Kind.APOSTROPHE);
+    }
+    pending.clear();
+  }
+
+  static boolean wordChar(String s, int i) {
+    if (i < 0 || i >= s.length()) return false;
+    char c = s.charAt(i);
+    return Character.isLetterOrDigit(c) || Character.getType(c) == Character.NON_SPACING_MARK;
+  }
+
+  static boolean isElision(String s, int start, Profile p) {
+    int end = start;
+    while (wordChar(s, end)) end++;
+    String word = s.substring(start, end).toLowerCase();
+    return word.matches("\\d\\ds?") || p.elisions().contains(word);
+  }
+
+//    get configured quotes
+  
   private void setConfiguredQuotes(XComponentContext xContext, Locale locale) throws Throwable {
 
     XMultiServiceFactory xMSF = UnoRuntime.queryInterface(XMultiServiceFactory.class, xContext.getServiceManager());
