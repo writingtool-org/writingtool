@@ -397,7 +397,7 @@ public class WtQuotesDetection {
     }
   }
 
-  static Map<Integer, Kind> classify(String s, Profile p) {
+  private Map<Integer, Kind> classify(String s, Profile p) {
     Map<Integer, Kind> result = new TreeMap<>();
     List<Integer> pending = new ArrayList<>();
     boolean open = false;
@@ -406,15 +406,14 @@ public class WtQuotesDetection {
       char c = s.charAt(i);
       if ("'‘’‚".indexOf(c) < 0) continue;
       boolean left = wordChar(s, i - 1), right = wordChar(s, i + 1);
-
+      int nQuote = -1;
       if (left && right) {
           result.put(i, Kind.APOSTROPHE);
-      } else if (!left && right && p.open().indexOf(c) >= 0 && !isElision(s, i + 1, p)) {
+      } else if (!left && right && (nQuote = isSingleOpeningQuote(s, i)) >= 0 && !isElision(s, i + 1, p)) {
           resolve(s, pending, result);
           result.put(i, Kind.OPENING);
           open = true;
-      } else if (open && !right && p.close().indexOf(c) >= 0
-              && i > 0 && !Character.isWhitespace(s.charAt(i - 1))) {
+      } else if (open && !right && isSingleClosingQuote(s, i, nQuote) && i > 0 && !Character.isWhitespace(s.charAt(i - 1))) {
           pending.add(i);
       } else {
           result.put(i, Kind.APOSTROPHE);
@@ -422,7 +421,28 @@ public class WtQuotesDetection {
     }
     resolve(s, pending, result);
     return result;
-}
+  }
+  
+  private int isSingleOpeningQuote(String txt, int i) {
+    if (i < 0 || i >= txt.length()) {
+      return -1;
+    }
+    char c = txt.charAt(i);
+    for (int j = 0; j < singleStartSymbols.size(); j++) {
+      if (singleStartSymbols.get(j).indexOf(c) >= 0) {
+        return j;
+      }
+    }
+    return -1;
+  }
+  
+  private boolean isSingleClosingQuote(String txt, int i, int nQuote) {
+    if (i < 0 || i >= txt.length() || nQuote < 0 || nQuote >= singleEndSymbols.size()) {
+      return false;
+    }
+    char c = txt.charAt(i);
+    return singleEndSymbols.get(nQuote).indexOf(c) >= 0;
+  }
   
   static void resolve(String s, List<Integer> pending, Map<Integer, Kind> result) {
     int close = -1;
