@@ -1194,6 +1194,7 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
     }
     if(pErrors != null) {
       WtProofreadingError[] tmpErrors = new WtProofreadingError[pErrors.length];
+      int nStart = 0;
       for (int i = pErrors.length - 1; i >= 0; i--) {
         WtProofreadingError error = pErrors[i];
         String sEnd = error.nErrorStart + error.nErrorLength > sPara.length() - 2 ? "" : sPara.substring(error.nErrorStart + error.nErrorLength);
@@ -1201,8 +1202,9 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
           sPara = sPara.substring(0, error.nErrorStart) + error.aSuggestions[0] + sEnd;
         }
         tmpErrors[i] = new WtProofreadingError();
-        tmpErrors[i].nErrorStart = error.nErrorStart;
+        tmpErrors[i].nErrorStart = error.nErrorStart + nStart;
         tmpErrors[i].nErrorLength = error.aSuggestions[0].length();
+        nStart += error.aSuggestions[0].length() - error.nErrorLength;
       }
       int[] footnotePos = docCache.getTextParagraphFootnotes(tPara);
       List<Integer> deletedChars = docCache.getTextParagraphDeletedCharacters(tPara);
