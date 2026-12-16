@@ -45,6 +45,7 @@ import javax.swing.ToolTipManager;
 import org.writingtool.WtDocumentCache;
 import org.writingtool.WtDocumentsHandler;
 import org.writingtool.WtLanguageTool;
+import org.writingtool.WtLinguisticServices;
 import org.writingtool.WtQuotesDetection;
 import org.writingtool.WtSingleDocument;
 import org.writingtool.WtDocumentCache.TextParagraph;
@@ -78,24 +79,35 @@ public class WtQuotesChangeDialog extends Thread implements ActionListener {
   private final JDialog dialog;
   private final Container contentPane;
   private final JButton close;
-  private final JButton changeQuotes;
   private final JProgressBar checkProgress;
   private final Image ltImage;
-  private final WtQuotesDetection quotesDetection;
   
   private final JLabel changeQuotesToLabel;
   private final JLabel numChangesLabel;
   private final JLabel numWrongQuotesLabel;
   private final JComboBox<String> quotes;
+  private final JButton changeQuotes;
+  
+  private final JLabel changeSingleQuotesToLabel;
+  private final JLabel numSingleChangesLabel;
+  private final JLabel numWrongSingleQuotesLabel;
+  private final JComboBox<String> singleQuotes;
+  private final JButton changeSingleQuotes;
   
   private final JPanel mainPanel;
 
   private WtSingleDocument currentDocument;
   private DocumentType documentType;
+  private WtQuotesDetection quotesDetection;
   
   private int numWrongQuotes = 0;
   private int numChanges = 0;
   private int quoteIndex = 0;
+  
+  private int numWrongSingleQuotes = 0;
+  private int numSingleChanges = 0;
+  private int singleQuoteIndex = 0;
+
   private int dialogX = -1;
   private int dialogY = -1;
   private boolean atWork = false;
@@ -113,21 +125,28 @@ public class WtQuotesChangeDialog extends Thread implements ActionListener {
     
     dialog = new JDialog();
     contentPane = dialog.getContentPane();
+
     changeQuotesToLabel = new JLabel(messages.getString("quotesDialogChangeToLabel") + ":");
     quotes = new JComboBox<String>(getPossibleQuotes());
     numChangesLabel = new JLabel("(" + numChanges + " " + messages.getString("quotesDialogNumberChangesLabel") + ")");
     numWrongQuotesLabel = new JLabel(numWrongQuotes + " " + messages.getString("quotesDialogNumberWrongLabel"));
-
     changeQuotes = new JButton (messages.getString("quotesDialogChangeButton"));
+
+    changeSingleQuotesToLabel = new JLabel(messages.getString("quotesDialogChangeSingleToLabel") + ":");
+    singleQuotes = new JComboBox<String>(getPossibleSingleQuotes());
+    numSingleChangesLabel = new JLabel("(" + numSingleChanges + " " + messages.getString("quotesDialogNumberChangesLabel") + ")");
+    numWrongSingleQuotesLabel = new JLabel(numWrongSingleQuotes + " " + messages.getString("quotesDialogNumberWrongLabel"));
+    changeSingleQuotes = new JButton (messages.getString("quotesDialogChangeButton"));
+
     close = new JButton (messages.getString("allDialogButtonClose"));
     mainPanel = new JPanel();
     
     checkProgress = new JProgressBar();
     checkProgress.setStringPainted(true);
     checkProgress.setIndeterminate(false);
-//    Locale locale = document.getDocumentCache().getDocumentLocale();
-    quotesDetection = new WtQuotesDetection(document.getMultiDocumentsHandler().getContext());
     try {
+      Locale locale = WtLinguisticServices.getLocale(document.getLanguage());
+      quotesDetection = new WtQuotesDetection(document.getMultiDocumentsHandler().getContext(), locale);
       if (!WtDocumentsHandler.isJavaLookAndFeelSet()) {
         WtDocumentsHandler.setJavaLookAndFeel();
       }
@@ -136,6 +155,8 @@ public class WtQuotesChangeDialog extends Thread implements ActionListener {
       String txt = document.getDocumentCache().getDocAsString();
       numWrongQuotes = quotesDetection.numNotCorrectQuotes(txt, 0);
       numWrongQuotesLabel.setText(numWrongQuotes + " " + messages.getString("quotesDialogNumberWrongLabel"));
+      numWrongSingleQuotes = quotesDetection.numNotCorrectSingleQuotes(txt, 0, locale);
+      numWrongSingleQuotesLabel.setText(numWrongSingleQuotes + " " + messages.getString("quotesDialogNumberWrongLabel"));
       if (debugMode) {
         WtMessageHandler.printToLogFile("CheckDialog: LtCheckDialog: LtCheckDialog called");
       }
@@ -166,6 +187,11 @@ public class WtQuotesChangeDialog extends Thread implements ActionListener {
       changeQuotes.addActionListener(this);
       changeQuotes.setActionCommand("changeQuotes");
       changeQuotes.setEnabled(numWrongQuotes > 0);
+
+      changeSingleQuotes.setFont(dialogFont);
+      changeSingleQuotes.addActionListener(this);
+      changeSingleQuotes.setActionCommand("changeSingleQuotes");
+      changeSingleQuotes.setEnabled(numWrongSingleQuotes > 0);
 
       close.setFont(dialogFont);
       close.addActionListener(this);
@@ -213,6 +239,22 @@ public class WtQuotesChangeDialog extends Thread implements ActionListener {
         }
       });
 
+      singleQuotes.addItemListener(e -> {
+        if (e.getStateChange() == ItemEvent.SELECTED) {
+          int index = singleQuotes.getSelectedIndex();
+          if (index != singleQuoteIndex) {
+            try {
+              singleQuoteIndex = index;
+              numWrongSingleQuotes = quotesDetection.numNotCorrectSingleQuotes(document.getDocumentCache().getDocAsString(), singleQuoteIndex, locale);
+              numWrongSingleQuotesLabel.setText(numWrongSingleQuotes + " " + messages.getString("quotesDialogNumberWrongLabel"));
+              changeSingleQuotes.setEnabled(numWrongSingleQuotes > 0);
+            } catch (Throwable t) {
+              WtMessageHandler.showError(t);
+            }
+          }
+        }
+      });
+
       if (debugModeTm) {
         long runTime = System.currentTimeMillis() - startTime;
           WtMessageHandler.printToLogFile("CheckDialog: Time to initialise Buttons: " + runTime);
@@ -221,61 +263,105 @@ public class WtQuotesChangeDialog extends Thread implements ActionListener {
       
       //  Define Text panels
 
-      //  Define left panel
+      //  Define first left panel
       JPanel leftPanel1 = new JPanel();
       leftPanel1.setLayout(new GridBagLayout());
-      GridBagConstraints cons11 = new GridBagConstraints();
-      cons11.insets = new Insets(2, 0, 2, 0);
-      cons11.gridx = 0;
-      cons11.gridy = 0;
-      cons11.anchor = GridBagConstraints.NORTHWEST;
-      cons11.fill = GridBagConstraints.BOTH;
-      cons11.weightx = 0.0f;
-      cons11.weighty = 0.0f;
-      cons11.gridy++;
-      leftPanel1.add(changeQuotesToLabel, cons11);
-      cons11.weightx = 10.0f;
-      cons11.weighty = 10.0f;
-      cons11.gridy++;
-      leftPanel1.add(quotes, cons11);
-      cons11.gridy++;
-      leftPanel1.add(numChangesLabel, cons11);
-      cons11.gridy++;
-      leftPanel1.add(numWrongQuotesLabel, cons11);
+      GridBagConstraints cons = new GridBagConstraints();
+      cons.insets = new Insets(0, 0, 0, 0);
+      cons.gridx = 0;
+      cons.gridy = 0;
+      cons.anchor = GridBagConstraints.NORTHWEST;
+      cons.fill = GridBagConstraints.BOTH;
+      cons.weightx = 0.0f;
+      cons.weighty = 0.0f;
+      leftPanel1.add(changeQuotesToLabel, cons);
+      cons.weightx = 10.0f;
+      cons.weighty = 10.0f;
+      cons.gridy++;
+      leftPanel1.add(quotes, cons);
+      cons.gridy++;
+      leftPanel1.add(numChangesLabel, cons);
+      cons.gridy++;
+      leftPanel1.add(numWrongQuotesLabel, cons);
+      
+      //  Define double quotes panel
+      JPanel doubleQuotesPanel = new JPanel();
+      doubleQuotesPanel.setLayout(new GridBagLayout());
+      cons = new GridBagConstraints();
+      cons.insets = new Insets(0, 4, 0, 4);
+      cons.gridx = 0;
+      cons.gridy = 0;
+      cons.anchor = GridBagConstraints.NORTHWEST;
+      cons.fill = GridBagConstraints.BOTH;
+      cons.weightx = 10.0f;
+      cons.weighty = 10.0f;
+      doubleQuotesPanel.add(leftPanel1, cons);
+      cons.gridx++;
+      cons.anchor = GridBagConstraints.EAST;
+      cons.fill = GridBagConstraints.NONE;
+      cons.weightx = 1.0f;
+      cons.weighty = 1.0f;
+      doubleQuotesPanel.add(changeQuotes, cons);
 
-      //  Define right panel
-      JPanel rightPanel1 = new JPanel();
-      rightPanel1.setLayout(new GridBagLayout());
-      GridBagConstraints cons21 = new GridBagConstraints();
-      cons21.insets = new Insets(2, 0, 2, 0);
-      cons21.gridx = 0;
-      cons21.gridy = 0;
-      cons21.anchor = GridBagConstraints.SOUTHEAST;
-      cons21.fill = GridBagConstraints.BOTH;
-      cons21.weightx = 0.0f;
-      cons21.weighty = 0.0f;
-      cons21.gridy++;
-      rightPanel1.add(changeQuotes, cons21);
-      cons21.gridy++;
-      rightPanel1.add(close, cons21);
+      //  Define second left panel
+      JPanel leftPanel2 = new JPanel();
+      leftPanel2.setLayout(new GridBagLayout());
+      cons = new GridBagConstraints();
+      cons.insets = new Insets(0, 0, 0, 0);
+      cons.gridx = 0;
+      cons.gridy = 0;
+      cons.anchor = GridBagConstraints.NORTHWEST;
+      cons.fill = GridBagConstraints.BOTH;
+      cons.weightx = 0.0f;
+      cons.weighty = 0.0f;
+      leftPanel2.add(changeSingleQuotesToLabel, cons);
+      cons.weightx = 10.0f;
+      cons.weighty = 10.0f;
+      cons.gridy++;
+      leftPanel2.add(singleQuotes, cons);
+      cons.gridy++;
+      leftPanel2.add(numSingleChangesLabel, cons);
+      cons.gridy++;
+      leftPanel2.add(numWrongSingleQuotesLabel, cons);
+      
+      //  Define single quotes panel
+      JPanel singleQuotesPanel = new JPanel();
+      singleQuotesPanel.setLayout(new GridBagLayout());
+      cons = new GridBagConstraints();
+      cons.insets = new Insets(0, 4, 0, 4);
+      cons.gridx = 0;
+      cons.gridy = 0;
+      cons.anchor = GridBagConstraints.NORTHWEST;
+      cons.fill = GridBagConstraints.BOTH;
+      cons.weightx = 10.0f;
+      cons.weighty = 10.0f;
+      singleQuotesPanel.add(leftPanel2, cons);
+      cons.gridx++;
+      cons.anchor = GridBagConstraints.EAST;
+      cons.fill = GridBagConstraints.NONE;
+      cons.weightx = 1.0f;
+      cons.weighty = 1.0f;
+      singleQuotesPanel.add(changeSingleQuotes, cons);
 
       //  Define main panel
       mainPanel.setLayout(new GridBagLayout());
       GridBagConstraints cons1 = new GridBagConstraints();
-      cons1.insets = new Insets(4, 4, 4, 4);
+      cons1.insets = new Insets(8, 4, 8, 4);
       cons1.gridx = 0;
       cons1.gridy = 0;
       cons1.anchor = GridBagConstraints.NORTHWEST;
       cons1.fill = GridBagConstraints.BOTH;
       cons1.weightx = 10.0f;
       cons1.weighty = 10.0f;
-      mainPanel.add(leftPanel1, cons1);
-      cons1.gridx++;
+      mainPanel.add(doubleQuotesPanel, cons1);
+      cons1.gridy++;
+      mainPanel.add(singleQuotesPanel, cons1);
+      cons1.gridy++;
+      cons1.weightx = 0.0f;
+      cons1.weighty = 0.0f;
       cons1.fill = GridBagConstraints.NONE;
       cons1.anchor = GridBagConstraints.SOUTHEAST;
-      cons1.weightx = 1.0f;
-      cons1.weighty = 1.0f;
-      mainPanel.add(rightPanel1, cons1);
+      mainPanel.add(close, cons1);
 
       //  Define check progress panel
       JPanel checkProgressPanel = new JPanel();
@@ -291,7 +377,7 @@ public class WtQuotesChangeDialog extends Thread implements ActionListener {
       checkProgressPanel.add(checkProgress, cons4);
 
       contentPane.setLayout(new GridBagLayout());
-      GridBagConstraints cons = new GridBagConstraints();
+      cons = new GridBagConstraints();
       cons.insets = new Insets(8, 8, 8, 8);
       cons.gridx = 0;
       cons.gridy = 0;
@@ -388,7 +474,9 @@ public class WtQuotesChangeDialog extends Thread implements ActionListener {
         if (action.getActionCommand().equals("close")) {
           closeDialog();
         } else if (action.getActionCommand().equals("changeQuotes")) {
-          changeQuotes();
+          changeDoubleQuotes();
+        } else if (action.getActionCommand().equals("changeSingleQuotes")) {
+          changeSingleQuotes();
         }
       } catch (Throwable e) {
         WtMessageHandler.showError(e);
@@ -411,7 +499,7 @@ public class WtQuotesChangeDialog extends Thread implements ActionListener {
     xCursorProps.setPropertyValue ( "CharLocale", locale);
   }
  
-  private void writeText() {
+  private void changeDoubleQuotesInText() {
     try {
       changeQuotes.setEnabled(false);
       quotes.setEnabled(false);
@@ -431,7 +519,7 @@ public class WtQuotesChangeDialog extends Thread implements ActionListener {
         String str = docCache.getFlatParagraph(i);
         String out = quotesDetection.changeToCorrectQuote(str, quoteIndex);
         TextParagraph textPara = docCache.getNumberOfTextParagraph(i);
-        int nChanges = quotesDetection.getNumChanges();
+        int nChanges = quotesDetection.getNumDoubleQuotesChanges();
         if (nChanges > 0) {
           numChanges += nChanges;
           replaceParagraph(textPara, out, locale, docCursor);
@@ -458,12 +546,75 @@ public class WtQuotesChangeDialog extends Thread implements ActionListener {
     }
   }
 
-  private void changeQuotes() throws Throwable {
+  private void changeSingleQuotesInText() {
+    try {
+      changeSingleQuotes.setEnabled(false);
+      singleQuotes.setEnabled(false);
+      checkProgress.setMinimum(0);
+      checkProgress.setMaximum(numWrongSingleQuotes);
+      WtDocumentCursorTools docCursor = currentDocument.getDocumentCursorTools();
+      WtDocumentCache docCache = currentDocument.getDocumentCache();
+      Locale locale = docCache.getDocumentLocale();
+      WtConfiguration conf = currentDocument.getMultiDocumentsHandler().getConfiguration();
+      WtLanguageTool lt = null;
+      boolean useQueue = conf.useTextLevelQueue() && !conf.noBackgroundCheck();
+      if (useQueue) {
+        lt = currentDocument.getMultiDocumentsHandler().getLanguageTool();
+      }
+      numSingleChanges = 0;
+      for(int i = 0; i < docCache.size(); i++) {
+        String str = docCache.getFlatParagraph(i);
+        String out = quotesDetection.changeToCorrectSingleQuote(str, singleQuoteIndex, locale);
+        TextParagraph textPara = docCache.getNumberOfTextParagraph(i);
+        int nChanges = quotesDetection.getNumSingleQuotesChanges();
+        if (nChanges > 0) {
+          numSingleChanges += nChanges;
+          replaceParagraph(textPara, out, locale, docCursor);
+          docCache.setFlatParagraph(i, out);
+          currentDocument.removeResultCache(i, true);
+          currentDocument.removeIgnoredMatch(i, true);
+          currentDocument.removePermanentIgnoredMatch(i, true);
+          if (useQueue) {
+            for (int j = 1; j < lt.getNumMinToCheckParas().size(); j++) {
+              currentDocument.addQueueEntry(i, j, lt.getNumMinToCheckParas().get(j), currentDocument.getDocID(), true);
+            }
+          }
+          setProgressValue(numSingleChanges, true);
+        }
+      }
+      numSingleChangesLabel.setText("(" + numSingleChanges + " " + messages.getString("quotesDialogNumberChangesLabel") + ")");
+      String txt = currentDocument.getDocumentCache().getDocAsString();
+      numWrongSingleQuotes = quotesDetection.numNotCorrectSingleQuotes(txt, quoteIndex, locale);
+      numWrongSingleQuotesLabel.setText(numWrongSingleQuotes + " " + messages.getString("quotesDialogNumberWrongLabel"));
+      changeSingleQuotes.setEnabled(numWrongSingleQuotes > 0);
+      singleQuotes.setEnabled(true);
+    } catch (Throwable t) {
+      WtMessageHandler.showError(t);
+    }
+  }
+
+  private void changeDoubleQuotes() throws Throwable {
     if (documentType == DocumentType.WRITER) {
       Thread t = new Thread(new Runnable() {
         public void run() {
           try {
-            writeText();
+            changeDoubleQuotesInText();
+          } catch (Throwable e) {
+            WtMessageHandler.showError(e);
+            closeDialog();
+          }
+        }
+      });
+      t.start();
+    }
+  }
+
+  private void changeSingleQuotes() throws Throwable {
+    if (documentType == DocumentType.WRITER) {
+      Thread t = new Thread(new Runnable() {
+        public void run() {
+          try {
+            changeSingleQuotesInText();
           } catch (Throwable e) {
             WtMessageHandler.showError(e);
             closeDialog();
@@ -489,7 +640,7 @@ public class WtQuotesChangeDialog extends Thread implements ActionListener {
   }
 
   /**
-   * returns an array of all possible quote pairs supported by WT
+   * returns an array of all possible double quote pairs supported by WT
    */
   private String[] getPossibleQuotes() {
     try {
@@ -497,6 +648,23 @@ public class WtQuotesChangeDialog extends Thread implements ActionListener {
       String quotes[] = new String[nQuotes];
       for (int i = 0; i < nQuotes; i++) {
         quotes[i] = WtQuotesDetection.startSymbols.get(i) + " " + WtQuotesDetection.endSymbols.get(i);
+      }
+      return quotes;
+    } catch (Throwable t) {
+      WtMessageHandler.showError(t);
+      return new String[0];
+    }
+  }
+
+  /**
+   * returns an array of all possible single quote pairs supported by WT
+   */
+  private String[] getPossibleSingleQuotes() {
+    try {
+      int nQuotes = WtQuotesDetection.singleStartSymbols.size();
+      String quotes[] = new String[nQuotes];
+      for (int i = 0; i < nQuotes; i++) {
+        quotes[i] = WtQuotesDetection.singleStartSymbols.get(i) + " " + WtQuotesDetection.singleEndSymbols.get(i);
       }
       return quotes;
     } catch (Throwable t) {

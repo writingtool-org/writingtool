@@ -21,9 +21,7 @@ package org.writingtool;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
-import java.util.TreeMap;
 import java.util.regex.Pattern;
 
 import org.writingtool.tools.WtMessageHandler;
@@ -42,27 +40,39 @@ public class WtQuotesDetection {
   
   public static List<String> startSymbols = new ArrayList<>(Arrays.asList("“", "„", "»", "«", "\""));
   public static List<String> endSymbols   = new ArrayList<>(Arrays.asList("”", "“", "«", "»", "\""));
-  private static final List<String> singleStartSymbols = Arrays.asList("‘", "‚", "›", "‹", "'", "’");
-  private static final List<String> singleEndSymbols   = Arrays.asList("’", "‘’", "‹", "›", "'", "’");
-  private static final String apostrophSymbols = "‘’'";
+  public static List<String> singleStartSymbols = new ArrayList<>(Arrays.asList("‘", "‚", "›", "‹", "'"));
+  public static List<String> singleEndSymbols   = new ArrayList<>(Arrays.asList("’", "‘", "‹", "›", "'"));
   private static final Pattern PUNCTUATION = Pattern.compile("[\\p{Punct}…–—&&[^\"'_]]");
   private static final Pattern PUNCT_MARKS = Pattern.compile("[\\?\\.!,]");
-  
+/*  TODO: Delete after tests
+  // Apostrophes at the start of a word, which look like an opening single quote:
+  // decades ('80s, '90er) and common elisions ('n Bier, 's Morgens, 'tis, 'cause)
+  private static final Pattern APOSTROPHE_AT_START = Pattern.compile(
+      "(?:\\d{2}(?=\\p{L})|(?:n|ne|nen|nem|ner|s|em|tis|twas|cause|til)(?![\\p{L}\\d]))",
+      Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+*/
   private int nQuote = -1;
-  private int nChanges = 0;
+  private int nSingleQuote = -1;
+  private int nDQChanges = 0;
+  private int nSQChanges = 0;
   
   private List<Integer> openingQuotes;
   private List<Integer> closingQuotes;
   
   public WtQuotesDetection() {}
-
+/*
   public WtQuotesDetection(XComponentContext xContext) {
     this(xContext, null);
   }
-
+*/
   public WtQuotesDetection(XComponentContext xContext, Locale locale) {
     try {
       setConfiguredQuotes(xContext, locale);
+    } catch (Throwable e) {
+      WtMessageHandler.showError(e);
+    }
+    try {
+      setConfiguredSingleQuotes(xContext, locale);
     } catch (Throwable e) {
       WtMessageHandler.showError(e);
     }
@@ -313,7 +323,7 @@ public class WtQuotesDetection {
   }
   
   public String changeToCorrectQuote(String txt, int iCorrectQuote) throws Throwable {
-    nChanges = 0;
+    nDQChanges = 0;
     if (iCorrectQuote < 0 || iCorrectQuote >= startSymbols.size()) {
       return txt;
     }
@@ -326,7 +336,7 @@ public class WtQuotesDetection {
           if (i < txt.length() - 1) {
             out += txt.substring(i + 1);
           }
-          nChanges++;
+          nDQChanges++;
         }
       } else {
         tQuote = isPotentialClosingQuote(txt, i);
@@ -336,7 +346,7 @@ public class WtQuotesDetection {
             if (i < txt.length() - 1) {
               out += txt.substring(i + 1);
             }
-            nChanges++;
+            nDQChanges++;
           }
         }
       }
@@ -367,24 +377,35 @@ public class WtQuotesDetection {
     return -1;
   }
 
+  /* ------------------------------------------------------------------
+   * Single quotes
+   *
+   * Single quotes are only recognized as a pair (opening and closing
+   * quote in the same paragraph). A single quote character without a
+   * partner is an apostrophe (e.g. "Hans' Auto", "geht's", "'n Bier",
+   * "'80s") and is never treated as a quote.
+   * ------------------------------------------------------------------ */
+
   /**
-   * get the detected possible correct Quote
+   * A pair of single quotes found in one paragraph
    */
-  public int getDetectedQuote() {
-    return nQuote;
+  private static class SingleQuotePair {
+    final int open;       // position of the opening quote
+    final int close;      // position of the closing quote
+    final int openType;   // index in singleStartSymbols
+    final int closeType;  // index in singleEndSymbols
+
+    SingleQuotePair(int open, int close, int openType, int closeType) {
+      this.open = open;
+      this.close = close;
+      this.openType = openType;
+      this.closeType = closeType;
+    }
   }
 
   /**
-   * get the number of changes
+   * Elisions for different languages (e.g. "geht's", "'n Bier", "'80s")
    */
-  public int getNumChanges() {
-    return nChanges;
-  }
-  
-//    handle single quotes
-  
-  enum Kind { APOSTROPHE, OPENING, CLOSING, AMBIGUOUS }
-
   record Profile(Set<String> elisions) {
     static Profile of(String l) {
       return switch (l) {
@@ -397,84 +418,241 @@ public class WtQuotesDetection {
     }
   }
 
-  private Map<Integer, Kind> classify(String s, Profile p) {
-    Map<Integer, Kind> result = new TreeMap<>();
-    List<Integer> pending = new ArrayList<>();
-    boolean open = false;
-
-    for (int i = 0; i < s.length(); i++) {
-      char c = s.charAt(i);
-      if ("'‘’‚".indexOf(c) < 0) continue;
-      boolean left = wordChar(s, i - 1), right = wordChar(s, i + 1);
-      int nQuote = -1;
-      if (left && right) {
-          result.put(i, Kind.APOSTROPHE);
-      } else if (!left && right && (nQuote = isSingleOpeningQuote(s, i)) >= 0 && !isElision(s, i + 1, p)) {
-          resolve(s, pending, result);
-          result.put(i, Kind.OPENING);
-          open = true;
-      } else if (open && !right && isSingleClosingQuote(s, i, nQuote) && i > 0 && !Character.isWhitespace(s.charAt(i - 1))) {
-          pending.add(i);
-      } else {
-          result.put(i, Kind.APOSTROPHE);
-      }
-    }
-    resolve(s, pending, result);
-    return result;
-  }
-  
-  private int isSingleOpeningQuote(String txt, int i) {
-    if (i < 0 || i >= txt.length()) {
-      return -1;
-    }
-    char c = txt.charAt(i);
-    for (int j = 0; j < singleStartSymbols.size(); j++) {
-      if (singleStartSymbols.get(j).indexOf(c) >= 0) {
-        return j;
-      }
-    }
-    return -1;
-  }
-  
-  private boolean isSingleClosingQuote(String txt, int i, int nQuote) {
-    if (i < 0 || i >= txt.length() || nQuote < 0 || nQuote >= singleEndSymbols.size()) {
-      return false;
-    }
-    char c = txt.charAt(i);
-    return singleEndSymbols.get(nQuote).indexOf(c) >= 0;
-  }
-  
-  static void resolve(String s, List<Integer> pending, Map<Integer, Kind> result) {
-    int close = -1;
-    for (int i : pending) {
-      if (".,;:!?…".indexOf(s.charAt(i - 1)) >= 0) {
-        close = i;
-      }
-    }
-    if (close < 0 && pending.size() == 1) {
-      close = pending.get(0);
-    }
-    for (int i : pending) {
-      result.put(i, close < 0 ? Kind.AMBIGUOUS : i == close ? Kind.CLOSING : Kind.APOSTROPHE);
-    }
-    pending.clear();
+  private static boolean isStraightSingle(List<String> symbols, int j) {
+    return j >= 0 && j < symbols.size() && "'".equals(symbols.get(j));
   }
 
-  static boolean wordChar(String s, int i) {
+  /**
+   * True if the character at position i is a word character (letter or digit)
+   */
+  private boolean wordChar(String s, int i) {
     if (i < 0 || i >= s.length()) return false;
     char c = s.charAt(i);
     return Character.isLetterOrDigit(c) || Character.getType(c) == Character.NON_SPACING_MARK;
   }
 
-  static boolean isElision(String s, int start, Profile p) {
+  /**
+   * True, if the text after the apostrophe at position i is a typical word that 
+   * starts with an apostrophe ('80s, 'n, 'ne, 's, 'tis, ...)
+   */
+  private boolean isApostropheAtStart(String s, int start, Profile p) {
     int end = start;
     while (wordChar(s, end)) end++;
     String word = s.substring(start, end).toLowerCase();
     return word.matches("\\d\\ds?") || p.elisions().contains(word);
   }
 
-//    get configured quotes
-  
+  /**
+   * True, if the character at position i could be an opening single quote:
+   * it is not part of a word, it is followed by text and it is no apostrophe
+   */
+  private boolean isPotentialSingleOpening(String txt, int i, Profile p) {
+    char c = txt.charAt(i);
+    if (!singleStartSymbols.contains(String.valueOf(c)) || i >= txt.length() - 1) {
+      return false;
+    }
+    char next = txt.charAt(i + 1);
+    if (Character.isWhitespace(next) || next == c || ")]},.;:!?".indexOf(next) >= 0) {
+      return false;
+    }
+    if (i > 0) {
+      char prev = txt.charAt(i - 1);
+      if (Character.isLetterOrDigit(prev) || prev == c) {
+        return false;
+      }
+    }
+    return !isApostropheAtStart(txt, i, p);
+  }
+
+  /**
+   * True, if the character at position i could be a closing single quote:
+   * it follows text and it is not followed by a letter or digit (like in "don't")
+   */
+  private boolean isPotentialSingleClosing(String txt, int i) {
+    char c = txt.charAt(i);
+    if (!singleEndSymbols.contains(String.valueOf(c)) || i == 0) {
+      return false;
+    }
+    char prev = txt.charAt(i - 1);
+    if (Character.isWhitespace(prev) || prev == c) {
+      return false;
+    }
+    if (i < txt.length() - 1) {
+      char next = txt.charAt(i + 1);
+      if (Character.isLetterOrDigit(next) || next == c) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /**
+   * Find all pairs of single quotes in one paragraph
+   * A closing quote with the same type as the opening quote is preferred. 
+   * If there is none, the first closing quote of another type is taken 
+   * (wrong quote style, e.g. ‚text’)
+   */
+  private List<SingleQuotePair> findSingleQuotePairs(String txt, Profile p) {
+    List<SingleQuotePair> pairs = new ArrayList<>();
+    int open = -1;
+    int openType = -1;
+    int fallback = -1;
+    int fallbackType = -1;
+    for (int i = 0; i < txt.length(); i++) {
+      String tChar = txt.substring(i, i + 1);
+      boolean isStart = singleStartSymbols.contains(tChar);
+      boolean isEnd = singleEndSymbols.contains(tChar);
+      if (!isStart && !isEnd) {
+        continue;
+      }
+      if (open < 0) {
+        if (isStart && isPotentialSingleOpening(txt, i, p)) {
+          open = i;
+          openType = singleStartSymbols.indexOf(tChar);
+          fallback = -1;
+        }
+      } else if (isEnd && isPotentialSingleClosing(txt, i)) {
+        int closeType = singleEndSymbols.indexOf(tChar);
+        if (closeType == openType) {
+          pairs.add(new SingleQuotePair(open, i, openType, closeType));
+          open = -1;
+          fallback = -1;
+        } else if (fallback < 0) {
+          fallback = i;
+          fallbackType = closeType;
+        }
+      } else if (isStart && fallback >= 0 && isPotentialSingleOpening(txt, i, p)) {
+        // a new quote starts: the pending one ends at the closing quote of the other type 
+        pairs.add(new SingleQuotePair(open, fallback, openType, fallbackType));
+        open = i;
+        openType = singleStartSymbols.indexOf(tChar);
+        fallback = -1;
+      }
+    }
+    if (open >= 0 && fallback >= 0) {
+      pairs.add(new SingleQuotePair(open, fallback, openType, fallbackType));
+    }
+    return pairs;
+  }
+
+  /**
+   * Function to detect wrong single quotes
+   * nExpectedQuote: index of the expected quote style (-1: style of the first quote)
+   * Straight quotes (') always count as wrong
+   * Apostrophes are not counted
+   */
+  public int numNotCorrectSingleQuotes(String txt, int nExpectedQuote, Locale locale) throws Throwable {
+    nSingleQuote = nExpectedQuote;
+    Profile p = Profile.of(locale.Language);
+    int num = 0;
+    for (SingleQuotePair pair : findSingleQuotePairs(txt, p)) {
+      if (isStraightSingle(singleStartSymbols, pair.openType)) {
+        num++;
+      } else if (nSingleQuote < 0) {
+        nSingleQuote = pair.openType;
+      } else if (nSingleQuote != pair.openType) {
+        num++;
+      }
+      if (isStraightSingle(singleEndSymbols, pair.closeType)) {
+        num++;
+      } else if (nSingleQuote < 0) {
+        nSingleQuote = pair.closeType;
+      } else if (nSingleQuote != pair.closeType) {
+        num++;
+      }
+    }
+    return num;
+  }
+
+  /**
+   * Function change wrong single quotes to correct quotes
+   * gives back the corrected String
+   * Apostrophes are not changed
+   */
+  public String changeToCorrectSingleQuote(String txt, Locale locale) throws Throwable {
+    return changeToCorrectSingleQuote(txt, 0, locale);
+  }
+
+  public String changeToCorrectSingleQuote(String txt, int iCorrectQuote, Locale locale) throws Throwable {
+    nSQChanges = 0;
+    Profile p = Profile.of(locale.Language);
+    if (iCorrectQuote < 0 || iCorrectQuote >= singleStartSymbols.size()) {
+      return txt;
+    }
+    List<SingleQuotePair> pairs = findSingleQuotePairs(txt, p);
+    StringBuilder out = new StringBuilder(txt);
+    // from the end, so the positions stay valid even if a symbol has more than one character
+    for (int k = pairs.size() - 1; k >= 0; k--) {
+      SingleQuotePair pair = pairs.get(k);
+      if (pair.closeType != iCorrectQuote) {
+        out.replace(pair.close, pair.close + 1, singleEndSymbols.get(iCorrectQuote));
+        nSQChanges++;
+      }
+      if (pair.openType != iCorrectQuote) {
+        out.replace(pair.open, pair.open + 1, singleStartSymbols.get(iCorrectQuote));
+        nSQChanges++;
+      }
+    }
+    return out.toString();
+  }
+
+  /**
+   * Function change wrong double and single quotes to correct quotes
+   * (iCorrectDoubleQuote / iCorrectSingleQuote: index of the quote style)
+   * getNumChanges() gives back the sum of both changes
+   */
+  public String changeToCorrectQuotes(String txt, int iCorrectDoubleQuote, int iCorrectSingleQuote, Locale locale) throws Throwable {
+    String out = changeToCorrectQuote(txt, iCorrectDoubleQuote);
+//    int nDoubleChanges = nChanges;
+    out = changeToCorrectSingleQuote(out, iCorrectSingleQuote, locale);
+//    nChanges += nDoubleChanges;
+    return out;
+  }
+
+  /**
+   * get the first possible correct single quote (no straight quote)
+   * -1 if there is none
+   */
+  public int getFirstSingleQuote(String txt, Locale locale) throws Throwable {
+    for (SingleQuotePair pair : findSingleQuotePairs(txt, Profile.of(locale.Language))) {
+      if (!isStraightSingle(singleStartSymbols, pair.openType)) {
+        return pair.openType;
+      }
+      if (!isStraightSingle(singleEndSymbols, pair.closeType)) {
+        return pair.closeType;
+      }
+    }
+    return -1;
+  }
+
+  /**
+   * get the detected possible correct single quote
+   */
+  public int getDetectedSingleQuote() {
+    return nSingleQuote;
+  }
+
+  /**
+   * get the detected possible correct Quote
+   */
+  public int getDetectedQuote_() {
+    return nQuote;
+  }
+
+  /**
+   * get the number of double quotes changes
+   */
+  public int getNumDoubleQuotesChanges() {
+    return nDQChanges;
+  }
+
+  /**
+   * get the number of single quotes changes
+   */
+  public int getNumSingleQuotesChanges() {
+    return nSQChanges;
+  }
+
   private void setConfiguredQuotes(XComponentContext xContext, Locale locale) throws Throwable {
 
     XMultiServiceFactory xMSF = UnoRuntime.queryInterface(XMultiServiceFactory.class, xContext.getServiceManager());
@@ -566,6 +744,85 @@ public class WtQuotesDetection {
       endSymbols.add(0, doubleEnd);
       nQuote = 0;
     }
+  }
+
+  /**
+   * Read the single quotes configured in LibreOffice (Tools - AutoCorrect Options - Localized Options)
+   * If nothing is configured, the single quotes of the locale are used
+   * The configured quotes get index 0 in the symbol lists
+   */
+  private void setConfiguredSingleQuotes(XComponentContext xContext, Locale locale) throws Throwable {
+
+    XMultiServiceFactory xMSF = UnoRuntime.queryInterface(XMultiServiceFactory.class, xContext.getServiceManager());
+    if (xMSF == null) {
+      return;
+    }
+    Object oConfigProvider = xMSF.createInstance("com.sun.star.configuration.ConfigurationProvider");
+    if (oConfigProvider == null) {
+      WtMessageHandler.printToLogFile("oConfigProvider == null");
+      return;
+    }
+    XMultiServiceFactory confMsf = UnoRuntime.queryInterface(XMultiServiceFactory.class, oConfigProvider);
+
+    PropertyValue[] args = new PropertyValue[1];
+    args[0] = new com.sun.star.beans.PropertyValue();
+    args[0].Name = "nodepath";
+    args[0].Value = "/org.openoffice.Office.Common/AutoCorrect";
+
+    Object access = confMsf.createInstanceWithArguments(
+        "com.sun.star.configuration.ConfigurationAccess", args);
+    XPropertySet props = UnoRuntime.queryInterface(XPropertySet.class, access);
+
+    String singleStart = getQuoteSetting(props, "SingleQuoteAtStart");
+    String singleEnd = getQuoteSetting(props, "SingleQuoteAtEnd");
+
+    if (singleStart.isEmpty() || singleEnd.isEmpty()) {
+      Object olocaleData = xMSF.createInstance("com.sun.star.i18n.LocaleData");
+      if (olocaleData == null) {
+        WtMessageHandler.printToLogFile("olocaleData == null");
+        return;
+      }
+      XLocaleData xlocaleData = UnoRuntime.queryInterface(XLocaleData.class, olocaleData);
+      if (locale == null) {
+        locale = WtOfficeTools.getDefaultLocale(xContext);
+      }
+      LocaleDataItem localeDataItem = xlocaleData.getLocaleItem(locale);
+      if (singleStart.isEmpty()) {
+        singleStart = localeDataItem.quotationStart;
+      }
+      if (singleEnd.isEmpty()) {
+        singleEnd = localeDataItem.quotationEnd;
+      }
+    }
+    if (singleStart != null && !singleStart.isEmpty() && singleEnd != null && !singleEnd.isEmpty()) {
+      for (int i = singleStartSymbols.size() - 1; i >= 0; i--) {
+        if (singleStartSymbols.get(i).equals(singleStart)) {
+          if (singleEndSymbols.get(i).equals(singleEnd)) {
+            singleStartSymbols.remove(i);
+            singleEndSymbols.remove(i);
+          }
+          break;
+        }
+      }
+      singleStartSymbols.add(0, singleStart);
+      singleEndSymbols.add(0, singleEnd);
+      nSingleQuote = 0;
+    }
+  }
+
+  /**
+   * Get a quote setting (character code or string) from the configuration
+   * returns an empty string if nothing is configured
+   */
+  private static String getQuoteSetting(XPropertySet props, String name) throws Throwable {
+    Object o = props.getPropertyValue(name);
+    if (o instanceof Integer) {
+      int code = (Integer) o;
+      return code != 0 ? String.valueOf((char) code) : "";
+    } else if (o instanceof String) {
+      return (String) o;
+    }
+    return "";
   }
 
 }
