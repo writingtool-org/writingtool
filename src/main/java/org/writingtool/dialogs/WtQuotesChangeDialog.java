@@ -126,6 +126,8 @@ public class WtQuotesChangeDialog extends Thread implements ActionListener {
     dialog = new JDialog();
     contentPane = dialog.getContentPane();
 
+    quotesDetection = new WtQuotesDetection(document.getMultiDocumentsHandler().getContext());
+
     changeQuotesToLabel = new JLabel(messages.getString("quotesDialogChangeToLabel") + ":");
     quotes = new JComboBox<String>(getPossibleQuotes());
     numChangesLabel = new JLabel("(" + numChanges + " " + messages.getString("quotesDialogNumberChangesLabel") + ")");
@@ -146,7 +148,6 @@ public class WtQuotesChangeDialog extends Thread implements ActionListener {
     checkProgress.setIndeterminate(false);
     try {
       Locale locale = WtLinguisticServices.getLocale(document.getLanguage());
-      quotesDetection = new WtQuotesDetection(document.getMultiDocumentsHandler().getContext(), locale);
       if (!WtDocumentsHandler.isJavaLookAndFeelSet()) {
         WtDocumentsHandler.setJavaLookAndFeel();
       }
@@ -297,7 +298,8 @@ public class WtQuotesChangeDialog extends Thread implements ActionListener {
       cons.weighty = 10.0f;
       doubleQuotesPanel.add(leftPanel1, cons);
       cons.gridx++;
-      cons.anchor = GridBagConstraints.EAST;
+      cons.insets = new Insets(16, 4, 0, 4);
+      cons.anchor = GridBagConstraints.NORTHEAST;
       cons.fill = GridBagConstraints.NONE;
       cons.weightx = 1.0f;
       cons.weighty = 1.0f;
@@ -337,7 +339,8 @@ public class WtQuotesChangeDialog extends Thread implements ActionListener {
       cons.weighty = 10.0f;
       singleQuotesPanel.add(leftPanel2, cons);
       cons.gridx++;
-      cons.anchor = GridBagConstraints.EAST;
+      cons.insets = new Insets(16, 4, 0, 4);
+      cons.anchor = GridBagConstraints.NORTHEAST;
       cons.fill = GridBagConstraints.NONE;
       cons.weightx = 1.0f;
       cons.weighty = 1.0f;

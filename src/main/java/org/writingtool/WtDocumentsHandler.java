@@ -2503,6 +2503,9 @@ public class WtDocumentsHandler {
         statAnDialog = new WtStatAnDialog(getCurrentDocument());
         statAnDialog.start();
       } else if (WtProtocolHandler.WT_CHANGE_QUOTES.equals(sEvent)) {
+        if (!isJavaLookAndFeelSet()) {
+          setJavaLookAndFeel();
+        }
         runChangeQuotes();
       } else if (WtProtocolHandler.WT_OFF_STATISTICAL_ANALYSES.equals(sEvent)) {
         //  statistical analysis id not supported for this language --> do nothing
