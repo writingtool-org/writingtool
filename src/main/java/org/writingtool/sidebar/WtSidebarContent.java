@@ -204,6 +204,7 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
   private Map<String, String> deactivatedRulesMap = null;
   private String[] rulesList;
   
+  private boolean showSuggestions = false;          //  TODO: Configuration support
   private boolean isAnyAiSupport = false;
   private boolean isAiSupport = false;
   private boolean isAiDictationSupport = false;
@@ -611,7 +612,7 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
       String formatedText;
       WtProofreadingError[] rErrors = WtSingleCheck.reconstructRuleMatchesWithFootnotes(errors, footnotePos, deletedChars, 
           nFPara, docCache.getHiddenCharactersMap());
-      formatedText = formatText(paragraphText, rErrors);
+      formatedText = formatText(paragraphText, rErrors, showSuggestions);
       if (formatedText == null) {
         formatedText = "";
       }
@@ -636,7 +637,7 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
    */
     public void setTextToAiResultBox(TextParagraph rPara, WtSingleDocument document) {
       try {
-        if (rPara.type == tPara.type && rPara.number == tPara.number) {
+        if (tPara != null && rPara !=null && rPara.type == tPara.type && rPara.number == tPara.number) {
           if (isAiSupport && aiResultBox != null) {
  //           setAiLabelText(detectionType);
             String aiResultText = reconstructAiTextFromCache(tPara, document);
@@ -1091,7 +1092,7 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
     return document.mergeErrors(errors, nFPara, false);
   }
   
-  private String formatText(String orgText, WtProofreadingError[] errors) throws Throwable {
+  private String formatText(String orgText, WtProofreadingError[] errors, boolean showSuggestions) throws Throwable {
     if (errors == null || errors.length == 0) {
       return orgText;
     }
@@ -1103,7 +1104,18 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
           formatedText += orgText.substring(lastChar, error.nErrorStart);
         }
         lastChar = error.nErrorStart + error.nErrorLength;
-        formatedText += OPENING_FORMAT_SIGN + orgText.substring(error.nErrorStart, lastChar) + CLOSING_FORMAT_SIGN;
+        String suggestions = "";
+        if (showSuggestions && error.aSuggestions != null) {
+          suggestions += "{";
+          for (int i = 0; i < error.aSuggestions.length; i++) {
+            if (i > 0) {
+              suggestions += "/";
+            }
+            suggestions += error.aSuggestions[i];
+          }
+          suggestions += "}";
+        }
+        formatedText += OPENING_FORMAT_SIGN + orgText.substring(error.nErrorStart, lastChar) + suggestions + CLOSING_FORMAT_SIGN;
       }
     }
     if (lastChar < orgText.length()) {
@@ -1210,7 +1222,7 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
       List<Integer> deletedChars = docCache.getTextParagraphDeletedCharacters(tPara);
       sPara = WtSingleCheck.removeFootnotes(sPara, footnotePos, deletedChars, nFPara, docCache.getHiddenCharactersMap());
       if (!isSuggestion && pErrors.length > 0) {
-        String formatedText = formatText(sPara, tmpErrors);
+        String formatedText = formatText(sPara, tmpErrors, showSuggestions);
         if (formatedText != null) {
           return formatedText;
         }

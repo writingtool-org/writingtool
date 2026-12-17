@@ -480,6 +480,8 @@ public class WtSingleDocument {
       }
       if (textIsChanged && numParasToCheck != 0 && config.useTextLevelQueue() && !isDialogRequest
           && mDocHandler.getTextLevelCheckQueue() != null && !mDocHandler.isTestMode()) {
+//        WtMessageHandler.printToLogFile("Single document: Wake up queue");
+        mDocHandler.setTextToSidebarBox(docID);
         mDocHandler.getTextLevelCheckQueue().wakeupQueue(docID);
       }
       if (ltMenus == null && !mDocHandler.isOpenOffice && docType == DocumentType.WRITER && paraText.length() > 0) {
@@ -1256,6 +1258,11 @@ public class WtSingleDocument {
           fixedLanguage, docLanguage, numParasToCheck, false, false, false);
       singleCheck.addParaErrorsToCache(docCache.getFlatParagraphNumber(nStart), lt, cacheNum, nCheck, 
           nEnd.number == nStart.number + 1, override, false, hasFootnotes);
+      if (cacheNum == 0) {
+        List<Integer> changedParas = new ArrayList<>();
+        changedParas.add(docCache.getFlatParagraphNumber(nStart));
+        singleCheck.remarkChangedParagraphs(changedParas, changedParas, lt);
+      }
       closeDocumentCursor();
     }
   }

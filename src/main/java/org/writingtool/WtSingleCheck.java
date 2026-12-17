@@ -229,6 +229,7 @@ public class WtSingleCheck {
         if (cacheNum == 0) {
           nextSentencePositions = getNextSentencePositions(textToCheck, docCache.getFlatParagraphFootnotes(nFPara), 
               docCache.getFlatParagraphDeletedCharacters(nFPara), nFPara, docCache.getHiddenCharactersMap(), lt);
+//          WtMessageHandler.printToLogFile("SingleCheck: addParaErrorsToCache: nFPara = " + nFPara + "; Matches: " + paragraphMatches.size());
         }
       }
       
@@ -316,10 +317,14 @@ public class WtSingleCheck {
         
         List<Integer> changedParas = new ArrayList<>();
         List<Integer> toRemarkParas = new ArrayList<>();
+/*        
         if (cacheNum == 0) {
           changedParas.add(nFPara);
           remarkChangedParagraphs(changedParas, changedParas, lt);
+          WtMessageHandler.printToLogFile("SingleCheck: addParaErrorsToCache: Cache(" + cacheNum + "): Mark paragraph: " + nFPara);
         } else if (oldCache != null) {
+*/
+        if (cacheNum > 0 && oldCache != null) {
           for (int nText = startPara; nText < endPara; nText++) {
             int nFlat = docCache.getFlatParagraphNumber(docCache.createTextParagraph(cursorType, nText));
             if (paragraphsCache.get(0).getCacheEntry(nFlat) != null) {
