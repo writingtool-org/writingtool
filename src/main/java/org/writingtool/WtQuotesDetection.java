@@ -44,13 +44,7 @@ public class WtQuotesDetection {
   public static List<String> singleEndSymbols   = new ArrayList<>(Arrays.asList("’", "‘", "‹", "›", "'"));
   private static final Pattern PUNCTUATION = Pattern.compile("[\\p{Punct}…–—&&[^\"'_]]");
   private static final Pattern PUNCT_MARKS = Pattern.compile("[\\?\\.!,]");
-/*  TODO: Delete after tests
-  // Apostrophes at the start of a word, which look like an opening single quote:
-  // decades ('80s, '90er) and common elisions ('n Bier, 's Morgens, 'tis, 'cause)
-  private static final Pattern APOSTROPHE_AT_START = Pattern.compile(
-      "(?:\\d{2}(?=\\p{L})|(?:n|ne|nen|nem|ner|s|em|tis|twas|cause|til)(?![\\p{L}\\d]))",
-      Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
-*/
+
   private int nQuote = -1;
   private int nSingleQuote = -1;
   private int nDQChanges = 0;
