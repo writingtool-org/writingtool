@@ -300,6 +300,7 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
       isAiSupport = conf.useAiSupport();
       isAnyAiSupport = conf.useAiSupport() || conf.useAiImgSupport() || conf.useAiTtsSupport() || conf.useAiDictationSupport();
       isAiDictationSupport = conf.useAiDictationSupport();
+      showSuggestions = conf.showSuggestionInSidebar();
 
       // Add second row button container
       xButtonContainer = createControlContainer(xMCF, context, 
@@ -539,6 +540,7 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
     isAiSupport = config.useAiSupport();
     isAnyAiSupport = config.useAiSupport() || config.useAiImgSupport() || config.useAiTtsSupport() || config.useAiDictationSupport();
     isAiDictationSupport = config.useAiDictationSupport();
+    showSuggestions = config.showSuggestionInSidebar();
     resizeContainer();
   }
   

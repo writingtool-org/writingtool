@@ -89,6 +89,7 @@ public class WtConfiguration {
   static final RenewCache DEFAULT_RENEW_CACHE = RenewCache.NEW_VERSION;
 
   static final boolean DEFAULT_SAVE_BUTTON_STATE = false;
+  static final boolean DEFAULT_SHOW_SUGGESTION_IN_SIDEBAR = false;
   static final boolean DEFAULT_DO_RESET = false;
   static final boolean DEFAULT_MULTI_THREAD = false;
   static final boolean DEFAULT_NO_BACKGROUND_CHECK = false;
@@ -196,6 +197,7 @@ public class WtConfiguration {
   private static final String CHICAGO_STYLE_ELLIPSES_KEY = "acceptChicagoStyleEllipses";
   private static final String RENEW_CACHE_KEY = "renewCache";
   private static final String SAVE_BUTTON_STATE_KEY = "saveButtonState";
+  private static final String SHOW_SUGGESTION_IN_SIDEBAR_KEY = "showSuggestionInSidebar";
   private static final String LT_VERSION_KEY = "ltVersion";
   private static final String AI_URL_KEY = "aiUrl";
   private static final String AI_APIKEY_KEY = "aiApiKey";
@@ -299,6 +301,7 @@ public class WtConfiguration {
   private boolean filterOverlappingMatches = DEFAULT_FILTER_OVERLAPPING_MATCHES;
   private boolean acceptChicagoStyleEllipses = DEFAULT_CHICAGO_STYLE_ELLIPSES;
   private boolean saveButtonState = DEFAULT_SAVE_BUTTON_STATE;
+  private boolean showSuggestionInSidebar = DEFAULT_SHOW_SUGGESTION_IN_SIDEBAR;
   private RenewCache renewCache = DEFAULT_RENEW_CACHE;
   private String externalRuleDirectory;
   private String lookAndFeelName;
@@ -424,6 +427,7 @@ public class WtConfiguration {
     acceptChicagoStyleEllipses = DEFAULT_CHICAGO_STYLE_ELLIPSES;
     renewCache = DEFAULT_RENEW_CACHE;
     saveButtonState = DEFAULT_SAVE_BUTTON_STATE;
+    showSuggestionInSidebar = DEFAULT_SHOW_SUGGESTION_IN_SIDEBAR;
     aiUrl = DEFAULT_AI_URL;
     aiApiKey = DEFAULT_AI_APIKEY;
     aiModel = DEFAULT_AI_MODEL;
@@ -519,6 +523,7 @@ public class WtConfiguration {
     this.acceptChicagoStyleEllipses = configuration.acceptChicagoStyleEllipses;
     this.renewCache = configuration.renewCache;
     this.saveButtonState = configuration.saveButtonState;
+    this.showSuggestionInSidebar = configuration.showSuggestionInSidebar;
     this.otherServerUrl = configuration.otherServerUrl;
     this.remoteUsername = configuration.remoteUsername;
     this.remoteApiKey = configuration.remoteApiKey;
@@ -1047,6 +1052,14 @@ public class WtConfiguration {
 
   public boolean saveButtonState() {
     return saveButtonState;
+  }
+  
+  public void setShowSuggestionInSidebar(boolean showSuggestionInSidebar) {
+    this.showSuggestionInSidebar = showSuggestionInSidebar;
+  }
+
+  public boolean showSuggestionInSidebar() {
+    return showSuggestionInSidebar;
   }
   
  /**
@@ -1783,6 +1796,11 @@ public class WtConfiguration {
         saveButtonState = Boolean.parseBoolean(saveButtonStateString);
       }
       
+      String showSuggestionInSidebarString = (String) props.get(SHOW_SUGGESTION_IN_SIDEBAR_KEY);
+      if (showSuggestionInSidebarString != null) {
+        showSuggestionInSidebar = Boolean.parseBoolean(showSuggestionInSidebarString);
+      }
+      
       storeConfigForAllProfiles(props);
       
       String prefix;
@@ -2273,6 +2291,10 @@ public class WtConfiguration {
     }
     if (saveButtonState != DEFAULT_SAVE_BUTTON_STATE) {
       props.setProperty(SAVE_BUTTON_STATE_KEY, Boolean.toString(saveButtonState));
+    }
+
+    if (showSuggestionInSidebar != DEFAULT_SHOW_SUGGESTION_IN_SIDEBAR) {
+      props.setProperty(SHOW_SUGGESTION_IN_SIDEBAR_KEY, Boolean.toString(showSuggestionInSidebar));
     }
 
     if (motherTongue != null) {

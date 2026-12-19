@@ -1194,6 +1194,7 @@ public class WtDocumentsHandler {
    */
   public void setConfigValues(WtConfiguration config) throws Throwable {
     WtDocumentsHandler.config = config;
+    updateSidebar();
     for (WtSingleDocument document : documents) {
       if (!document.isDisposed()) {
         document.setConfigValues(config);

@@ -854,6 +854,7 @@ public class WtConfigurationDialog implements ActionListener {
     addNgramPanel(cons11, ngramPanel);
     JCheckBox paragraphModeBox = new JCheckBox(WtGeneralTools.getLabel(messages.getString("optionDialogParagraphCheckMode")));
     JCheckBox saveToolbarBox = new JCheckBox(WtGeneralTools.getLabel(messages.getString("optionDialogSaveToolbarStatus")));
+    JCheckBox showSuggestionsInSidebarBox = new JCheckBox(WtGeneralTools.getLabel(messages.getString("optionDialogShowSuggestionsInSidebar")));
     JCheckBox noBackgroundCheckBox = new JCheckBox(WtGeneralTools.getLabel(messages.getString("optionDialogNoBackgroundCheck")));
     JLabel renewCacheLabel = new JLabel(WtGeneralTools.getLabel(messages.getString("optionDialogRenewCacheLabel")));
     JRadioButton[] renewCacheButtons = new JRadioButton[4];
@@ -1259,6 +1260,11 @@ public class WtConfigurationDialog implements ActionListener {
     saveToolbarBox.addItemListener(e1 -> {
       config.setSaveButtonState(saveToolbarBox.isSelected());
     });
+    showSuggestionsInSidebarBox.setEnabled(true);
+    showSuggestionsInSidebarBox.setSelected(config.showSuggestionInSidebar());
+    showSuggestionsInSidebarBox.addItemListener(e1 -> {
+      config.setShowSuggestionInSidebar(showSuggestionsInSidebarBox.isSelected());
+    });
     noBackgroundCheckBox.setSelected(config.noBackgroundCheck());
     noBackgroundCheckBox.addItemListener(e -> {
       config.setNoBackgroundCheck(noBackgroundCheckBox.isSelected());
@@ -1273,6 +1279,8 @@ public class WtConfigurationDialog implements ActionListener {
     cons.gridy++;
     panel.add(saveToolbarBox, cons);
     cons.insets = new Insets(4, SHIFT1, 0, 0);
+    cons.gridy++;
+    panel.add(showSuggestionsInSidebarBox, cons);
     cons.gridy++;
     panel.add(noBackgroundCheckBox, cons);
     cons.insets = new Insets(20, SHIFT1, 0, 0);
