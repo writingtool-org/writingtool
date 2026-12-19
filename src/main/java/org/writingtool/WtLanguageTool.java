@@ -627,8 +627,10 @@ public class WtLanguageTool {
         lastChanged = i;
       }
     }
-    int diff = sentences.get(lastChanged).length() - lastAnalyzedParagraph.get(lastChanged).getText().length();
-    filterSentenceErrors(diff);
+    if (lastChanged >= 0) {
+      int diff = sentences.get(lastChanged).length() - lastAnalyzedParagraph.get(lastChanged).getText().length();
+      filterSentenceErrors(diff);
+    }
     return lastChanged;
   }
   
@@ -667,19 +669,23 @@ public class WtLanguageTool {
    */
   public void mergeSentenceErrors(WtResultCache resultCache, int nFPara) throws Throwable {
     if (lastSentenceErrors == null || resultCache == null || lastChanged < 0 || nFPara != lastNFlat || resultCache.getCacheEntry(nFPara) == null) {
-      WtMessageHandler.printToLogFile("WtLanguageTool: mergeSentenceErrors: return without change (nFPara = " + nFPara + ", lastNFlat = " + lastNFlat +")");
+//      WtMessageHandler.printToLogFile("WtLanguageTool: mergeSentenceErrors: return without change (nFPara = " + nFPara + ", lastNFlat = " + lastNFlat +")");
       return;
     }
     int errLen = 0;
     for (SentenceErrors err : lastSentenceErrors) {
-      errLen += err.sentenceErrors.length;
+      if (err.sentenceErrors != null) {
+        errLen += err.sentenceErrors.length;
+      }
     }
     WtProofreadingError newErrorArray[] = new WtProofreadingError[errLen];
     int n = 0;
     for (SentenceErrors err : lastSentenceErrors) {
-      for (int i = 0; i < err.sentenceErrors.length; i++) {
-        newErrorArray[n] = err.sentenceErrors[i];
-        n++;
+      if (err.sentenceErrors != null) {
+        for (int i = 0; i < err.sentenceErrors.length; i++) {
+          newErrorArray[n] = err.sentenceErrors[i];
+          n++;
+        }
       }
     }
     resultCache.add(nFPara, newErrorArray);

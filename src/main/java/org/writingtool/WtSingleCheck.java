@@ -36,6 +36,7 @@ import org.languagetool.rules.RuleMatch.Type;
 import org.languagetool.tools.StringTools;
 import org.writingtool.WtDocumentCache.TextParagraph;
 import org.writingtool.WtResultCache.CacheEntry;
+import org.writingtool.WtSingleCheck.SentenceErrors;
 import org.writingtool.aisupport.WtAiDetectionRule;
 import org.writingtool.config.WtConfiguration;
 import org.writingtool.tools.WtDocumentCursorTools;
@@ -223,8 +224,15 @@ public class WtSingleCheck {
         if (!docCache.isAutomaticGenerated(nFPara, true)) {
           int startText = docCache.getStartOfParaCheck(tPara, parasToCheck, checkOnlyParagraph, useQueue, true);
           int endText = docCache.getEndOfParaCheck(tPara, parasToCheck, checkOnlyParagraph, useQueue, true);
-          paragraphMatches = lt.check(new TextParagraph(tPara.type, startText), new TextParagraph(tPara.type, endText), textToCheck,
-              cacheNum == 0 ? JLanguageTool.ParagraphHandling.NORMAL : JLanguageTool.ParagraphHandling.ONLYPARA, singleDocument);
+          if (cacheNum == 0) {
+            List<SentenceErrors> oldErrors = WtSingleCheck.getSentencesErrosFromOneCache(nFPara, singleDocument.getParagraphsCache().get(0), 
+                lt, docCache, LoErrorType.BOTH);
+            lt.saveOldCache(docCache.getAnalyzedParagraph(nFPara), oldErrors, nFPara);
+            paragraphMatches = lt.check(textToCheck, JLanguageTool.ParagraphHandling.NORMAL, nFPara, singleDocument);
+          } else {
+            paragraphMatches = lt.check(new TextParagraph(tPara.type, startText), new TextParagraph(tPara.type, endText), textToCheck,
+              JLanguageTool.ParagraphHandling.ONLYPARA, singleDocument);
+          }
         }
         if (cacheNum == 0) {
           nextSentencePositions = getNextSentencePositions(textToCheck, docCache.getFlatParagraphFootnotes(nFPara), 
@@ -307,6 +315,9 @@ public class WtSingleCheck {
           }
         }
         startPos = endPos;
+      }
+      if (cacheNum == 0) {
+        lt.mergeSentenceErrors(paragraphsCache.get(cacheNum), nFPara);
       }
       if (!isDisposed() && docType == DocumentType.WRITER && useQueue && !isDialogRequest) {
         if (mDH.getTextLevelCheckQueue() == null || mDH.getTextLevelCheckQueue().isInterrupted()) {
