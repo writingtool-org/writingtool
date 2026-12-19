@@ -725,6 +725,7 @@ public class WtResultCache implements Serializable {
       for (int i = 0; i < errors.length; i++) {
         newErrorArray[errorArray.length + i] = new WtProofreadingError(errors[i]);
       }
+      errorArray = newErrorArray;
     }
   }
   

@@ -50,6 +50,7 @@ import org.writingtool.remote.WtRemoteLanguageTool;
 import org.writingtool.tools.WtMessageHandler;
 import org.writingtool.tools.WtOfficeTools;
 import org.writingtool.tools.WtVersionInfo;
+import org.writingtool.tools.WtOfficeTools.LoErrorType;
 import org.writingtool.tools.WtOfficeTools.RemoteCheck;
 
 /**
@@ -626,11 +627,17 @@ public class WtLanguageTool {
         lastChanged = i;
       }
     }
-    filterSentenceErrors();
+    int diff = sentences.get(lastChanged).length() - lastAnalyzedParagraph.get(lastChanged).getText().length();
+    filterSentenceErrors(diff);
     return lastChanged;
   }
   
-  private void filterSentenceErrors() throws Throwable  {
+  /**
+   * Filter out the errors of the changed sentence and the errors of text level rules
+   * change the errors to the new sentence length
+   */
+  
+  private void filterSentenceErrors(int diff) throws Throwable  {
     if (lastChanged < 0 || lastChanged >= lastSentenceErrors.size()) {
       return;
     }
@@ -643,6 +650,9 @@ public class WtLanguageTool {
         List<WtProofreadingError> filteredErrors = new ArrayList<>();
         for (WtProofreadingError error : errors) {
           if (!sortedTextRules.isActivateTextRules(0, error.aRuleIdentifier)) {
+            if (i > lastChanged) {
+              error.nErrorStart += diff;
+            }
             filteredErrors.add(error);
           }
         }
@@ -652,42 +662,29 @@ public class WtLanguageTool {
     }
   }
   
+  /**
+   * Merge old errors to new sentence errors
+   */
   public void mergeSentenceErrors(WtResultCache resultCache, int nFPara) throws Throwable {
     if (lastSentenceErrors == null || resultCache == null || lastChanged < 0 || nFPara != lastNFlat || resultCache.getCacheEntry(nFPara) == null) {
+      WtMessageHandler.printToLogFile("WtLanguageTool: mergeSentenceErrors: return without change (nFPara = " + nFPara + ", lastNFlat = " + lastNFlat +")");
       return;
     }
-    List<Integer> positions = resultCache.getCacheEntry(nFPara).nextSentencePositions;
-    if (positions == null) {
-      return;
+    int errLen = 0;
+    for (SentenceErrors err : lastSentenceErrors) {
+      errLen += err.sentenceErrors.length;
     }
-    List<WtProofreadingError> mErrors = new ArrayList<>();
-    for (int i = 0; i < lastSentenceErrors.size() && i < positions.size(); i++) {
-      SentenceErrors sError = lastSentenceErrors.get(i);
-      WtProofreadingError[] errors = sError.sentenceErrors;
-      int ndiff = 0;
-      if (errors != null && errors.length > 0) {
-        if (i > 0) {
-          ndiff = positions.get(i) - sError.sentenceStart;
-        }
-        for (WtProofreadingError error : errors) {
-          if (ndiff > 0) {
-            error.nErrorLength += ndiff;
-          }
-          mErrors.add(error);
-        }
+    WtProofreadingError newErrorArray[] = new WtProofreadingError[errLen];
+    int n = 0;
+    for (SentenceErrors err : lastSentenceErrors) {
+      for (int i = 0; i < err.sentenceErrors.length; i++) {
+        newErrorArray[n] = err.sentenceErrors[i];
+        n++;
       }
     }
-    if(mErrors.size() > 0) {
-      WtProofreadingError[] mergedErrors = mErrors.toArray(new WtProofreadingError[0]);
-      resultCache.add(nFPara, mergedErrors);
-    }
+    resultCache.add(nFPara, newErrorArray);
   }
-  
-  /**
-   * is an single sentence match
-   */
-  
-  
+
   /**
    * Set reset flag
    */
@@ -732,6 +729,7 @@ public class WtLanguageTool {
       } else {
         mergedRuleMatches.addAll(ruleMatches);
       }
+      mergedRuleMatches.addAll(ruleMatches);
       try {
         ruleMatches = checkInternal(new AnnotatedTextBuilder().addText(text).build(), ParagraphHandling.ONLYPARA, null, Mode.TEXTLEVEL_ONLY, 
             Level.PICKY, toneTags, null, sentences, analyzedSentences).getRuleMatches();
