@@ -38,10 +38,10 @@ import com.sun.star.uno.XComponentContext;
 
 public class WtQuotesDetection {
   
-  public static List<String> startSymbols = new ArrayList<>(Arrays.asList("“", "„", "»", "«", "\""));
-  public static List<String> endSymbols   = new ArrayList<>(Arrays.asList("”", "“", "«", "»", "\""));
-  public static List<String> singleStartSymbols = new ArrayList<>(Arrays.asList("‘", "‚", "›", "‹", "'"));
-  public static List<String> singleEndSymbols   = new ArrayList<>(Arrays.asList("’", "‘", "‹", "›", "'"));
+  public static List<String> startSymbols = new ArrayList<>(Arrays.asList("“", "„", "»", "«", "\"", "״"));    // NOTE: Symbol "״" must be the last (no selection)
+  public static List<String> endSymbols   = new ArrayList<>(Arrays.asList("”", "“", "«", "»", "\"", "״"));
+  public static List<String> singleStartSymbols = new ArrayList<>(Arrays.asList("‘", "‚", "›", "‹", "'", "׳"));    // NOTE: Symbol "׳" must be the last (no selection)
+  public static List<String> singleEndSymbols   = new ArrayList<>(Arrays.asList("’", "‘", "‹", "›", "'", "׳"));
   private static final Pattern PUNCTUATION = Pattern.compile("[\\p{Punct}…–—&&[^\"'_]]");
   private static final Pattern PUNCT_MARKS = Pattern.compile("[\\?\\.!,]");
 
