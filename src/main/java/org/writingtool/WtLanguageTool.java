@@ -50,7 +50,6 @@ import org.writingtool.remote.WtRemoteLanguageTool;
 import org.writingtool.tools.WtMessageHandler;
 import org.writingtool.tools.WtOfficeTools;
 import org.writingtool.tools.WtVersionInfo;
-import org.writingtool.tools.WtOfficeTools.LoErrorType;
 import org.writingtool.tools.WtOfficeTools.RemoteCheck;
 
 /**

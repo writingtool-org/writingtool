@@ -1254,14 +1254,26 @@ public class WtSingleDocument {
   public void runQueueEntry(TextParagraph nStart, TextParagraph nEnd, int cacheNum, int nCheck, 
       boolean override, WtLanguageTool lt) throws Throwable {
     if (!disposed && flatPara != null && docCache.isFinished() && nStart.number < docCache.textSize(nStart)) {
+      String paraText = null;
+      if (cacheNum == 0) {
+        paraText = new String(docCache.getTextParagraph(nStart));
+      }
       WtSingleCheck singleCheck = new WtSingleCheck(this, paragraphsCache,
           fixedLanguage, docLanguage, numParasToCheck, false, false, false);
       singleCheck.addParaErrorsToCache(docCache.getFlatParagraphNumber(nStart), lt, cacheNum, nCheck, 
           nEnd.number == nStart.number + 1, override, false, hasFootnotes);
       if (cacheNum == 0) {
         List<Integer> changedParas = new ArrayList<>();
-        changedParas.add(docCache.getFlatParagraphNumber(nStart));
+        int nFPara = docCache.getFlatParagraphNumber(nStart);
+        changedParas.add(nFPara);
         singleCheck.remarkChangedParagraphs(changedParas, changedParas, lt);
+        lt.resetSavedCache();
+        if (sidebarContent != null) {
+          sidebarContent.setCursorTextToBox();
+        }
+        if (paraText!= null && !paraText.equals(docCache.getFlatParagraph(nFPara))) {
+          addQueueEntry(nFPara, 0, 0, docID, false);  // TODO: Test it
+        }
       }
       closeDocumentCursor();
     }

@@ -1111,7 +1111,7 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
           suggestions += "{";
           for (int i = 0; i < error.aSuggestions.length; i++) {
             if (i > 0) {
-              suggestions += "/";
+              suggestions += "|";
             }
             suggestions += error.aSuggestions[i];
           }

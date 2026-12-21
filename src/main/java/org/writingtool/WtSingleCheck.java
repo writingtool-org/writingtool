@@ -36,7 +36,6 @@ import org.languagetool.rules.RuleMatch.Type;
 import org.languagetool.tools.StringTools;
 import org.writingtool.WtDocumentCache.TextParagraph;
 import org.writingtool.WtResultCache.CacheEntry;
-import org.writingtool.WtSingleCheck.SentenceErrors;
 import org.writingtool.aisupport.WtAiDetectionRule;
 import org.writingtool.config.WtConfiguration;
 import org.writingtool.tools.WtDocumentCursorTools;
