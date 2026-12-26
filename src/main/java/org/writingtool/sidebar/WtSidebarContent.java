@@ -81,6 +81,7 @@ import org.writingtool.WtSingleCheck;
 import org.writingtool.WtSingleDocument;
 import org.writingtool.tools.WtMessageHandler;
 import org.writingtool.tools.WtOfficeTools;
+import org.writingtool.tools.WtOfficeTools.LoErrorType;
 import org.writingtool.tools.WtViewCursorTools;
 
 /**
@@ -1095,7 +1096,7 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
       if (!docCache.isAutomaticGenerated(nFPara, true) && ((cacheNum == WtOfficeTools.CACHE_SINGLE_PARAGRAPH 
               || (lt.isSortedRuleForIndex(cacheNum) && !document.getDocumentCache().isSingleParagraph(nFPara)))
           || (cacheNum == WtOfficeTools.CACHE_AI && documents.useAi()))) {
-        WtProofreadingError[] pErrors = document.getParagraphsCache().get(cacheNum).getSafeMatches(nFPara);
+        WtProofreadingError[] pErrors = document.getParagraphsCache().get(cacheNum).getMatches(nFPara, LoErrorType.GRAMMAR);
         //  Note: unsafe matches are needed to prevent the thread to get into a read lock
         errors.add(pErrors);
       } else {

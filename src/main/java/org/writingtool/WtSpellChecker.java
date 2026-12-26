@@ -168,10 +168,17 @@ public class WtSpellChecker extends WeakBase implements XServiceInfo,
    * is a correct spelled word
    */
   @Override
-  public boolean isValid(String word, Locale locale, PropertyValue[] Properties) throws IllegalArgumentException {
+  public boolean isValid(String word, Locale locale, PropertyValue[] properties) throws IllegalArgumentException {
     if (DEBUG_MODE) {
       WtMessageHandler.printToSpellLogFile("LtSpellChecker: isValid: test word: " + (word == null ? "null" : word)
           + ", DEBUG_MODE: " + DEBUG_MODE);
+      if (properties == null || properties.length == 0) {
+        WtMessageHandler.printToSpellLogFile("LtSpellChecker: isValid: properties: " + (properties == null ? "null" : "isEmpty"));
+      } else {
+        for (PropertyValue prop : properties) {
+          WtMessageHandler.printToSpellLogFile("LtSpellChecker: isValid: property: " + prop.Name + ": " + prop.Value.toString());
+        }
+      }
     }
     try {
       if (fixedLanguage != null) {
