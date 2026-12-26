@@ -22,6 +22,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.util.ArrayList;
+import java.util.ConcurrentModificationException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -471,6 +472,8 @@ public class WtProtocolHandler extends WeakBase implements XDispatchProvider, XD
           }
         }
       }
+    } catch (ConcurrentModificationException e1) {
+      //  no chance of intercepting it
     } catch (Throwable t) {
       WtMessageHandler.showError(t);
     }

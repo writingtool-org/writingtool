@@ -1667,7 +1667,7 @@ public class WtDocumentCache implements Serializable {
     rwLock.readLock().lock();
     try {
       return "textParagraph (type/number): " + textParagraph.type + "/" + textParagraph.number
-          + ", toParaMapping.size: " + toParaMapping.size()  + "Number of Cursor Types: " + NUMBER_CURSOR_TYPES
+          + ", toParaMapping.size: " + toParaMapping.size()  + ", Number of Cursor Types: " + NUMBER_CURSOR_TYPES
           + ", toParaMapping(typ).size: " + toParaMapping.get(textParagraph.type).size()
           + "\nFlatNumber: " + getFlatParagraphNumber(textParagraph)
           + "\ntoTextMapping.size: " + toTextMapping.size()

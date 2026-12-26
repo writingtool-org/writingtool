@@ -114,6 +114,7 @@ public class WtSingleDocument {
   private WTDokumentEventListener eventListener = null; //  listens for save of document
   private WtSidebarContent sidebarContent;
   
+  private final WtSingleDocument doc;
   private final WtDocumentCache docCache;           //  cache of paragraphs (only readable by parallel thread)
   private final List<WtResultCache> paragraphsCache;//  Cache for matches of text rules
   private final WtResultCache aiSuggestionCache;    //  Cache for AI results for other formulation of paragraph
@@ -158,6 +159,7 @@ public class WtSingleDocument {
     if (WtOfficeTools.DEVELOP_MODE_ST) {
       hasSortedTextId = false;
     }
+    this.doc = this;
     this.xContext = xContext;
     this.config = config;
     this.docID = docID;
@@ -1269,7 +1271,7 @@ public class WtSingleDocument {
         singleCheck.remarkChangedParagraphs(changedParas, changedParas, lt);
         lt.resetSavedCache();
         if (sidebarContent != null) {
-          sidebarContent.setCursorTextToBox();
+          sidebarContent.setCursorTextToBox(doc);
         }
         if (paraText!= null && !paraText.equals(docCache.getFlatParagraph(nFPara))) {
           addQueueEntry(nFPara, 0, 0, docID, false);  // TODO: Test it
@@ -2536,7 +2538,7 @@ public class WtSingleDocument {
       try {
 //        WtMessageHandler.printToLogFile("SingleDocument: mouseReleased: sidebarContent " + (sidebarContent == null ? "==" : "!=") + " null");
         if (sidebarContent != null) {
-          sidebarContent.setCursorTextToBox();
+          sidebarContent.setCursorTextToBox(doc);
 //          WtMessageHandler.printToLogFile("SingleDocument: mouseReleased: xComponent "
 //              + (xComponent == null ? "==" : "!=") + " null, getXComponent " + (getXComponent(event) == null ? "== " : "!=") + " null");
 //          WtMessageHandler.printToLogFile("SingleDocument: mouseReleased: isCurrentDocument: " + isCurrentDocument(event));
@@ -2560,7 +2562,7 @@ public class WtSingleDocument {
             || event.KeyCode == Key.MOVE_TO_BEGIN_OF_DOCUMENT || event.KeyCode == Key.MOVE_TO_END_OF_DOCUMENT) {
 //          WtMessageHandler.printToLogFile("SingleDocument: keyReleased: sidebarContent " + (sidebarContent == null ? "==" : "!=") + " null");
           if (sidebarContent != null) {
-            sidebarContent.setCursorTextToBox();
+            sidebarContent.setCursorTextToBox(doc);
           }
         }
       } catch (Throwable t) {

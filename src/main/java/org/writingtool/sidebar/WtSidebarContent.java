@@ -90,6 +90,8 @@ import org.writingtool.tools.WtViewCursorTools;
  * @author Fred Kruse
  */
 public class WtSidebarContent extends ComponentBase implements XToolPanel, XSidebarPanel {
+  
+  private boolean debugMode;                   //  should be false except for testing
 
   public static final String CSS_AWT_UNO_CONTROL_BUTTON = "com.sun.star.awt.UnoControlButton";
   public static final String CSS_AWT_UNO_CONTROL_COMBO_BOX = "com.sun.star.awt.UnoControlComboBox";
@@ -204,7 +206,7 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
   private Map<String, String> deactivatedRulesMap = null;
   private String[] rulesList;
   
-  private boolean showSuggestions = false;          //  TODO: Configuration support
+  private boolean showSuggestions = false;
   private boolean isAnyAiSupport = false;
   private boolean isAiSupport = false;
   private boolean isAiDictationSupport = false;
@@ -293,6 +295,7 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
       buttonAutoOnWindow = addButtonToContainer(num, WtProtocolHandler.WT_BACKGROUND_CHECK_ON, "WTBackCheckOnSmall.png", "loMenuEnableBackgroundCheck", buttonContainer);
       buttonAutoOffWindow = addButtonToContainer(num, WtProtocolHandler.WT_BACKGROUND_CHECK_OFF, "WTBackCheckOffSmall.png", "loMenuDisableBackgroundCheck", buttonContainer);
       documents = WritingTool.getDocumentsHandler();
+      debugMode = WtOfficeTools.DEBUG_MODE_SB;
       buttonAutoOnWindow.setVisible(documents.isBackgroundCheckOff());
       buttonAutoOffWindow.setVisible(!documents.isBackgroundCheckOff());
       
@@ -517,7 +520,7 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
       aiRecordWindow = UnoRuntime.queryInterface(XWindow.class, aiRecord);
       aiRecordWindow.setVisible(WtDocumentsHandler.dictationIsRunning());
       
-      setTextToBox();
+      setTextToBox(null);
 //      setCacheStatusColorInactive();
     } catch (Throwable t) {
       WtMessageHandler.printException(t);
@@ -561,11 +564,11 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
   /**
    * Set the paragraph Text under the Cursor to the sidebar text box
    */
-  public void setCursorTextToBox() {
-    setCursorTextToBox(false);
+  public void setCursorTextToBox(WtSingleDocument document) {
+    setCursorTextToBox(document, false);
   }
 
-  public void setCursorTextToBox(boolean force) {
+  public void setCursorTextToBox(WtSingleDocument document, boolean force) {
     if(runSetText) {
       return;
     }
@@ -575,7 +578,9 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
 //      WtMessageHandler.printToLogFile("WtSidebarContent: setCursorTextToBox: force: " + force);
       XComponent xComponent = WtOfficeTools.getCurrentComponent(xContext);
       WtViewCursorTools vCursor = new WtViewCursorTools(xComponent);
-      WtSingleDocument document = documents.getCurrentDocument();
+      if (document ==null) {
+        document = documents.getCurrentDocument();
+      }
       if (document == null) {
         WtMessageHandler.printToLogFile("WtSidebarContent: setCursorTextToBox: document == null");
         return;
@@ -587,13 +592,17 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
       int[] footnotePos = null;
       List<Integer> deletedChars = null;
       if (docCache == null || docCache.isResetRunning()) {
-//        WtMessageHandler.printToLogFile("WtSidebarContent: setCursorTextToBox: docCache " + (docCache == null ? "= null" : "is reset"));
+        if (debugMode) {
+          WtMessageHandler.printToLogFile("WtSidebarContent: setCursorTextToBox: docCache " + (docCache == null ? "= null" : "is reset"));
+        }
         return;
       }
 //      WtMessageHandler.printToLogFile("WtSidebarContent: setCursorTextToBox: get tPara");
       tPara = vCursor.getViewCursorParagraph();
       if (tPara == null) {
-        WtMessageHandler.printToLogFile("WtSidebarContent: setCursorTextToBox: tPara == null");
+        if (debugMode) {
+          WtMessageHandler.printToLogFile("WtSidebarContent: setCursorTextToBox: tPara == null");
+        }
         return;
       }
 //      WtMessageHandler.printToLogFile("WtSidebarContent: setCursorTextToBox: tPara: (" + tPara.type + "/" + tPara.number + ")");
@@ -603,8 +612,10 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
       deletedChars = docCache.getTextParagraphDeletedCharacters(tPara);
       pText = WtSingleCheck.removeFootnotes(pText, footnotePos, deletedChars, nFPara, docCache.getHiddenCharactersMap());
       if (pText == null || (!force && pText.equals(paragraphText))) {
-//        WtMessageHandler.printToLogFile("WtSidebarContent: setCursorTextToBox: pText " + (pText == null ? "= null" : "equals paragraphText"));
-//        WtMessageHandler.printToLogFile(docCache.getTextParagraphInfo(tPara));
+        if (debugMode) {
+          WtMessageHandler.printToLogFile("WtSidebarContent: setCursorTextToBox: pText " + (pText == null ? "= null" : "equals paragraphText"));
+          WtMessageHandler.printToLogFile(docCache.getTextParagraphInfo(tPara));
+        }
         return;
       }
 //      WtMessageHandler.printToLogFile("WtSidebarContent: setCursorTextToBox: pText: " + pText);
@@ -995,7 +1006,7 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
       document.setMenuDocId();
     }
     WtOfficeTools.dispatchCmd(WtProtocolHandler.WT_PROTOCOL + cmd, xContext);
-    setTextToBox();
+    setTextToBox(document);
   }
 
   private boolean hasStatAn() throws Throwable {
@@ -1126,9 +1137,9 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
     return formatedText;
   }
   
-  private void setTextToBox() {
+  private void setTextToBox(WtSingleDocument document) {
     try {
-      setCursorTextToBox();
+      setCursorTextToBox(document);
       resizeContainer();
     } catch (Throwable e1) {
       WtMessageHandler.showError(e1);

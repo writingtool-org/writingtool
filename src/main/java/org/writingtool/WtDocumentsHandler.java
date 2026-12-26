@@ -592,9 +592,13 @@ public class WtDocumentsHandler {
    * set sidebar content
    */
   public void setTextToSidebarBox(String docId) throws Throwable {
-    WtSidebarContent sidebarContent = getSidebarContent(docId);
-    if (sidebarContent != null) {
-      sidebarContent.setCursorTextToBox();
+    for (WtSingleDocument document : documents) {
+      if (document.getDocID() != null && document.getDocID().equals(docId)) {
+        if (document.getSidebarContent() != null) {
+          document.getSidebarContent().setCursorTextToBox(document);
+        }
+        break;
+      }
     }
   }
   
