@@ -1270,12 +1270,14 @@ public class WtSingleDocument {
         changedParas.add(nFPara);
         singleCheck.remarkChangedParagraphs(changedParas, changedParas, lt);
         lt.resetSavedCache();
-        if (sidebarContent != null) {
-          sidebarContent.setCursorTextToBox(doc);
-        }
-        if (paraText!= null && !paraText.equals(docCache.getFlatParagraph(nFPara))) {
+        docCursor = getDocumentCursorTools();
+        String cursorText = docCursor.getTextOfParagraph(nStart);
+        if (paraText!= null && !paraText.equals(cursorText)) {
           addQueueEntry(nFPara, 0, 0, docID, false);  // TODO: Test it
         }
+      }
+      if (sidebarContent != null) {
+        sidebarContent.setCursorTextToBox(doc);
       }
       closeDocumentCursor();
     }

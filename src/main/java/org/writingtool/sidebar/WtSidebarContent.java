@@ -1221,18 +1221,21 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
       isSuggestion = true;
     }
     if(pErrors != null) {
-      WtProofreadingError[] tmpErrors = new WtProofreadingError[pErrors.length];
-      int nStart = 0;
       for (int i = pErrors.length - 1; i >= 0; i--) {
         WtProofreadingError error = pErrors[i];
         String sEnd = error.nErrorStart + error.nErrorLength > sPara.length() - 2 ? "" : sPara.substring(error.nErrorStart + error.nErrorLength);
         if (error.nErrorStart <= sPara.length() && error.aSuggestions.length > 0) {
           sPara = sPara.substring(0, error.nErrorStart) + error.aSuggestions[0] + sEnd;
         }
+      }
+      int nStart = 0;
+      WtProofreadingError[] tmpErrors = new WtProofreadingError[pErrors.length];
+      for (int i = 0; i < pErrors.length; i++) {
+        WtProofreadingError error = pErrors[i];
         tmpErrors[i] = new WtProofreadingError();
         tmpErrors[i].nErrorStart = error.nErrorStart + nStart;
         tmpErrors[i].nErrorLength = error.aSuggestions[0].length();
-        nStart += error.aSuggestions[0].length() - error.nErrorLength;
+        nStart += tmpErrors[i].nErrorLength - error.nErrorLength;
       }
       int[] footnotePos = docCache.getTextParagraphFootnotes(tPara);
       List<Integer> deletedChars = docCache.getTextParagraphDeletedCharacters(tPara);
