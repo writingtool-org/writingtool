@@ -101,11 +101,11 @@ public class WtSingleDocument {
   private static final Pattern CHICAGO_STYLE_PATTERN = Pattern.compile("\\.[ \\u00A0\\u202F]\\.[ \\u00A0\\u202F]\\.");
   
   private static int debugMode;                   //  should be 0 except for testing; 1 = low level; 2 = advanced level
-  private static boolean debugModeTm;             // time measurement should be false except for testing
+  private static boolean debugModeTm;             //  time measurement should be false except for testing
   
   private WtConfiguration config;
 
-  private int numParasToCheck = 0;                // current number of Paragraphs to be checked
+  private int numParasToCheck = 0;                //  current number of Paragraphs to be checked
 
   private XComponentContext xContext;             //  The context of the document
   private String docID;                           //  docID of the document

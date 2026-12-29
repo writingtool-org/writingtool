@@ -101,6 +101,7 @@ public class WtProtocolHandler extends WeakBase implements XDispatchProvider, XD
   public static final String WT_AI_BETTER_STYLE = "aiBetterStyle";
   public static final String WT_AI_REFORMULATE_TEXT = "aiReformulateText";
   public static final String WT_AI_EXPAND_TEXT = "aiAdvanceText";
+  public static final String WT_AI_WRITE_PARAGRAPH = "aiWriteParagraph";
   public static final String WT_AI_SYNONYMS_OF_WORD = "aiSynonymsOfWord";
   public static final String WT_AI_TRANSLATE_TEXT = "aiTranslateText";
   public static final String WT_AI_TEXT_TO_SPEECH = "aiTextToSpeech";
@@ -144,6 +145,7 @@ public class WtProtocolHandler extends WeakBase implements XDispatchProvider, XD
   public static final String WT_AI_BETTER_STYLE_COMMAND = WT_PROTOCOL + WT_AI_BETTER_STYLE;
   public static final String WT_AI_REFORMULATE_TEXT_COMMAND = WT_PROTOCOL + WT_AI_REFORMULATE_TEXT;
   public static final String WT_AI_EXPAND_TEXT_COMMAND = WT_PROTOCOL + WT_AI_EXPAND_TEXT;
+  public static final String WT_AI_WRITE_PARAGRAPH_COMMAND = WT_PROTOCOL + WT_AI_WRITE_PARAGRAPH;
   public static final String WT_AI_SYNONYMS_OF_WORD_COMMAND = WT_PROTOCOL + WT_AI_SYNONYMS_OF_WORD;
   public static final String WT_AI_TRANSLATE_TEXT_COMMAND = WT_PROTOCOL + WT_AI_TRANSLATE_TEXT;
   public static final String WT_AI_TEXT_TO_SPEECH_COMMAND = WT_PROTOCOL + WT_AI_TEXT_TO_SPEECH;
@@ -195,7 +197,7 @@ public class WtProtocolHandler extends WeakBase implements XDispatchProvider, XD
         if (path.equals(WT_STATISTICAL_ANALYSES) || path.equals(WT_BACKGROUND_CHECK_OFF) || path.equals(WT_BACKGROUND_CHECK_ON) 
             || path.equals(WT_PROFILES) || path.equals(WT_ACTIVATE_RULES)
             || path.equals(WT_AI_GENERAL) || path.equals(WT_AI_BETTER_STYLE) || path.equals(WT_AI_REFORMULATE_TEXT) 
-            || path.equals(WT_AI_EXPAND_TEXT) || path.equals(WT_AI_SYNONYMS_OF_WORD) || path.equals(WT_AI_SUMMARY) 
+            || path.equals(WT_AI_EXPAND_TEXT) || path.equals(WT_AI_WRITE_PARAGRAPH) || path.equals(WT_AI_SYNONYMS_OF_WORD) || path.equals(WT_AI_SUMMARY) 
             || path.equals(WT_AI_TRANSLATE_TEXT) || path.equals(WT_AI_TEXT_TO_SPEECH) || path.equals(WT_AI_DICTATION)
             || path.equals(WT_AI_RECORD)
             ) {
@@ -401,6 +403,8 @@ public class WtProtocolHandler extends WeakBase implements XDispatchProvider, XD
     url = WtOfficeTools.createUrl(xContext, WT_AI_REFORMULATE_TEXT_COMMAND);
     changeStateOfButton(url, conf.useAiSupport(), false);
     url = WtOfficeTools.createUrl(xContext, WT_AI_EXPAND_TEXT_COMMAND);
+    changeStateOfButton(url, conf.useAiSupport(), false);
+    url = WtOfficeTools.createUrl(xContext, WT_AI_WRITE_PARAGRAPH_COMMAND);
     changeStateOfButton(url, conf.useAiSupport(), false);
     url = WtOfficeTools.createUrl(xContext, WT_AI_SYNONYMS_OF_WORD_COMMAND);
     changeStateOfButton(url, conf.useAiSupport(), false);

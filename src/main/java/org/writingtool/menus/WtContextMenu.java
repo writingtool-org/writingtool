@@ -638,8 +638,8 @@ public class WtContextMenu implements XContextMenuInterceptor {
       j++;
       xNewSubMenuEntry = UnoRuntime.queryInterface(XPropertySet.class,
           xMenuElementFactory.createInstance("com.sun.star.ui.ActionTrigger"));
-      xNewSubMenuEntry.setPropertyValue("Text", MESSAGES.getString("loMenuAiExpandCommand"));
-      xNewSubMenuEntry.setPropertyValue("CommandURL", WtProtocolHandler.WT_AI_EXPAND_TEXT_COMMAND);
+      xNewSubMenuEntry.setPropertyValue("Text", MESSAGES.getString("loMenuAiNextParagraphCommand"));
+      xNewSubMenuEntry.setPropertyValue("CommandURL", WtProtocolHandler.WT_AI_WRITE_PARAGRAPH_COMMAND);
       xSubMenuContainer.insertByIndex(j, xNewSubMenuEntry);
       j++;
       xNewSubMenuEntry = UnoRuntime.queryInterface(XPropertySet.class,

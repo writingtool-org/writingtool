@@ -55,6 +55,7 @@ import com.sun.star.lang.XComponent;
 public class WtAiParagraphChanging extends Thread {
 
   public final static int MAX_WORDS = 1000;
+  public final static int MAX_KONTEXT_CHARS = 2500;
 
   private static final ResourceBundle messages = WtOfficeTools.getMessageBundle();
 
@@ -130,8 +131,12 @@ public class WtAiParagraphChanging extends Thread {
       WtDocumentCache docCache = document.getDocumentCache();
       Locale locale = docCache.getTextParagraphLocale(tPara);
       String text = commandId == AiCommand.SynonymsOfWord ? viewCursor.getWordFromViewCursor() : docCache.getTextParagraph(tPara);
-      if (text == null || text.trim().isEmpty()) {
-        return;
+      if (commandId != AiCommand.WriteNextParagraph) {
+        if (text == null || text.trim().isEmpty()) {
+          return;
+        }
+      } else {
+        text = getContext(tPara, docCache);
       }
       String instruction = null;
       boolean onlyPara = false;
@@ -154,6 +159,10 @@ public class WtAiParagraphChanging extends Thread {
         instruction = WtAiRemote.getInstruction(WtAiRemote.EXPAND_INSTRUCTION, locale);
         temp = WtAiRemote.EXPAND_TEMPERATURE;
         labelText = messages.getString("loMenuAiExpandCommand") + ":";
+      } else if (commandId == AiCommand.WriteNextParagraph) {
+        instruction = WtAiRemote.getInstruction(WtAiRemote.NEXT_PARAGRAPH_INSTRUCTION, locale);
+        temp = WtAiRemote.EXPAND_TEMPERATURE;
+        labelText = messages.getString("loMenuAiNextParagraphCommand") + ":";
       } else {
         instruction = WtOptionPane.showInputDialog(null, messages.getString("loMenuAiGeneralCommandMessage"), 
           messages.getString("loMenuAiGeneralCommandTitle"), WtOptionPane.QUESTION_MESSAGE);
@@ -402,6 +411,24 @@ public class WtAiParagraphChanging extends Thread {
     }
     lastWords.addSuggestions(word, locale, synonymArray);
     return synonymArray;
+  }
+  
+  public static String getContext(TextParagraph tPara, WtDocumentCache docCache) throws Throwable {
+    String text = "<paragraphs>\n";
+    int type = tPara.type;
+    int i = tPara.number;
+    int nChars = 0;
+    for(; i >= 0 && nChars < MAX_KONTEXT_CHARS; i--) {
+      nChars += docCache.getTextParagraph(new TextParagraph(type, i)).length();
+    }
+    for(i++; i <= tPara.number; i++) {
+      String para = docCache.getTextParagraph(new TextParagraph(type, i));
+      if (para.codePoints().anyMatch(Character::isLetter)) {
+        text += "<paragraph>" + para + "\\\\paragraph>\n";
+      }
+    }
+    text += "<\\\\paragraphs>";
+    return text;
   }
 
 }

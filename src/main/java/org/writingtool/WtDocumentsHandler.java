@@ -2528,6 +2528,8 @@ public class WtDocumentsHandler {
         runAiChangeOnParagraph(AiCommand.ReformulateText);
       } else if (WtProtocolHandler.WT_AI_EXPAND_TEXT.equals(sEvent)) {
         runAiChangeOnParagraph(AiCommand.ExpandText);
+      } else if (WtProtocolHandler.WT_AI_WRITE_PARAGRAPH.equals(sEvent)) {
+        runAiChangeOnParagraph(AiCommand.WriteNextParagraph);
       } else if (WtProtocolHandler.WT_AI_SYNONYMS_OF_WORD.equals(sEvent)) {
         runAiChangeOnParagraph(AiCommand.SynonymsOfWord);
       } else if (WtProtocolHandler.WT_AI_TRANSLATE_TEXT.equals(sEvent)) {

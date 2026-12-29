@@ -377,8 +377,8 @@ public class WtHeadMenu implements XMenuListener {
         xAiSupportMenu.enableItem(nId , true);
         nId++;
         nPos++;
-        xAiSupportMenu.insertItem(nId, MESSAGES.getString("loMenuAiExpandCommand"), (short) 0, nPos);
-        xAiSupportMenu.setCommand(nId, WtProtocolHandler.WT_AI_EXPAND_TEXT_COMMAND);
+        xAiSupportMenu.insertItem(nId, MESSAGES.getString("loMenuAiNextParagraphCommand"), (short) 0, nPos);
+        xAiSupportMenu.setCommand(nId, WtProtocolHandler.WT_AI_WRITE_PARAGRAPH_COMMAND);
         xAiSupportMenu.enableItem(nId , true);
         nId++;
         nPos++;
@@ -473,7 +473,7 @@ public class WtHeadMenu implements XMenuListener {
           WtAiParagraphChanging aiChange = new WtAiParagraphChanging(document, config, AiCommand.ReformulateText);
           aiChange.start();
         } else if (event.MenuId == SUBMENU_ID_AI + 4) {
-          WtAiParagraphChanging aiChange = new WtAiParagraphChanging(document, config, AiCommand.ExpandText);
+          WtAiParagraphChanging aiChange = new WtAiParagraphChanging(document, config, AiCommand.WriteNextParagraph);
           aiChange.start();
         } else if (event.MenuId == SUBMENU_ID_AI + 5) {
           WtAiSummaryDialog dialog = document.getMultiDocumentsHandler().getAiSummaryDialog();

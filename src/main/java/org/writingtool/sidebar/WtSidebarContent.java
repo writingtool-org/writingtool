@@ -408,7 +408,7 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
       num++;
       addButtonToContainer(num, WtProtocolHandler.WT_AI_REFORMULATE_TEXT, "WTAiReformulateSmall.png", "loMenuAiReformulateCommand", buttonContainer, true);
       num++;
-      addButtonToContainer(num, WtProtocolHandler.WT_AI_EXPAND_TEXT, "WTAiExpandSmall.png", "loMenuAiExpandCommand", buttonContainer, true);
+      addButtonToContainer(num, WtProtocolHandler.WT_AI_WRITE_PARAGRAPH, "WTAiExpandSmall.png", "loMenuAiExpandCommand", buttonContainer, true);
 
       // Add AI Label
       props.put("FontStyleName", "Bold");
@@ -973,24 +973,26 @@ public class WtSidebarContent extends ComponentBase implements XToolPanel, XSide
       String instruction = null;
       boolean onlyPara = false;
       float temp = 0.7f;
-      if (cmd.equals("aiBetterStyle")) {
+      String text = paragraphText;
+      if (cmd.equals(WtProtocolHandler.WT_AI_BETTER_STYLE)) {
         instruction = WtAiRemote.getInstruction(WtAiRemote.STYLE_INSTRUCTION, locale);
         onlyPara = true;
         temp = 0.0f;
         setAiLabelText(WtAiRemote.STYLE_INSTRUCTION);
-      } else if (cmd.equals("aiReformulateText")) {
+      } else if (cmd.equals(WtProtocolHandler.WT_AI_REFORMULATE_TEXT)) {
         instruction = WtAiRemote.getInstruction(WtAiRemote.REFORMULATE_INSTRUCTION, locale);
         onlyPara = true;
         setAiLabelText(WtAiRemote.REFORMULATE_INSTRUCTION);
-      } else if (cmd.equals("aiAdvanceText")) {
-        instruction = WtAiRemote.getInstruction(WtAiRemote.EXPAND_INSTRUCTION, locale);
+      } else if (cmd.equals(WtProtocolHandler.WT_AI_WRITE_PARAGRAPH)) {
+        instruction = WtAiRemote.getInstruction(WtAiRemote.NEXT_PARAGRAPH_INSTRUCTION, locale);
         setAiLabelText(WtAiRemote.EXPAND_INSTRUCTION);
+        text = WtAiParagraphChanging.getContext(tPara, docCache);
       } else {
         WtMessageHandler.showMessage("Unknown command: " + cmd);
       }
       setColorOfAiBox("", "");
       aiResultBox.setText(WAIT_TEXT);
-      aiResultText = aiRemote.runInstruction(instruction, paragraphText, temp, 1, locale, onlyPara, true);
+      aiResultText = aiRemote.runInstruction(instruction, text, temp, 1, locale, onlyPara, true);
       if (aiResultText == null) {
         aiResultText = "";
       }

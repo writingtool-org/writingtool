@@ -303,9 +303,9 @@
                     </prop>
                 </node>
             </node>
-            <node oor:name="org.writingtool.WritingTool.imageLtAiAdvanceText" oor:op="replace">
+            <node oor:name="org.writingtool.WritingTool.imageLtAiWriteParagraph" oor:op="replace">
                 <prop oor:name="URL" oor:type="xs:string">
-                    <value>org.writingtool.WritingTool:aiAdvanceText</value>
+                    <value>org.writingtool.WritingTool:aiWriteParagraph</value>
                 </prop>
                 <node oor:name="UserDefinedImages">
                     <prop oor:name="ImageSmallURL">
@@ -710,7 +710,7 @@
                 </node>
                 <node oor:name="AT4" oor:op="replace">
                     <prop oor:name="URL" oor:type="xs:string">
-                        <value>org.writingtool.WritingTool:aiAdvanceText</value>
+                        <value>org.writingtool.WritingTool:aiWriteParagraph</value>
                     </prop>
                     <prop oor:name="Target" oor:type="xs:string">
                         <value>_self</value>
@@ -719,8 +719,8 @@
                         <value>com.sun.star.text.TextDocument</value>
                     </prop>
                     <prop oor:name="Title" oor:type="xs:string">
-	                    <value xml:lang="en-US">AI: Expand paragraph</value>
-	                    <value xml:lang="de">KI: Abstaz erweitern</value>
+	                    <value xml:lang="en-US">AI: Write next paragraph</value>
+	                    <value xml:lang="de">KI: Schreibe den nächsten Absatz</value>
                     </prop>
                 </node>
                 <node oor:name="AT5" oor:op="replace">

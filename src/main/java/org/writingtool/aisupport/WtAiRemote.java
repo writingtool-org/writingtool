@@ -85,6 +85,7 @@ public class WtAiRemote {
   public final static String REFORMULATE_INSTRUCTION = WtOfficeTools.getAiCommand("REFORMULATE_INSTRUCTION");
   public final static String EXPAND_INSTRUCTION = WtOfficeTools.getAiCommand("EXPAND_INSTRUCTION");
   public final static String SYNONYMS_INSTRUCTION = WtOfficeTools.getAiCommand("SYNONYMS_INSTRUCTION");
+  public final static String NEXT_PARAGRAPH_INSTRUCTION = WtOfficeTools.getAiCommand("NEXT_PARAGRAPH_INSTRUCTION");
   
   public final static float CORRECT_TEMPERATURE = 0.0f;
   public final static float REFORMULATE_TEMPERATURE = 0.4f;
@@ -92,7 +93,7 @@ public class WtAiRemote {
   public final static float SYNONYM_TEMPERATURE = 0.0f;
   
   public static enum AiCategory { Text, Image, Speech };
-  public static enum AiCommand { CorrectGrammar, ImproveStyle, ReformulateText, ExpandText, SynonymsOfWord, GeneralAi };
+  public static enum AiCommand { CorrectGrammar, ImproveStyle, ReformulateText, ExpandText, SynonymsOfWord, WriteNextParagraph, GeneralAi };
   
   // Queue of the pending AI requests: QUEUE_LOCK guards entries, isRunning and lastOid
   private static final Object QUEUE_LOCK = new Object();
